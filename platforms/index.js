@@ -1,8 +1,14 @@
+// ── 플랫폼 어댑터 진입점 ──
+// 어댑터를 찾는 함수 하나만 내놓는다. 각 어댑터는 이 함수를 거쳐서만 쓴다.
+
+import { ChzzkAdapter } from './chzzk.js';
+import { SoopAdapter } from './soop.js';
+
 const PLATFORMS = {
   chzzk: ChzzkAdapter,
   soop: SoopAdapter,
 };
 
-function getPlatform(id) {
+export function getPlatform(id) {
   return PLATFORMS[id] || PLATFORMS.chzzk;
 }

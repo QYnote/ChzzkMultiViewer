@@ -142,6 +142,7 @@ graph TD
   Start[시작] --> Load[칸 불러오기]
   Start --> Ctrl[자동 동기화 · 표시 방식]
   Start --> View
+  Start --> Empty
   Ctrl --> Frame
   Load --> Panel[칸 조작 줄]
   Load --> Empty[빈 칸]

@@ -12,7 +12,7 @@
 // 방송 칸은 채널 ID, 빈 칸은 'empty:'로 시작하는 ID다. 채널 ID에는 ':'가 들어가지 않으므로
 // 둘이 겹치지 않는다.
 
-const LAYOUT_MIN_PX = 80;    // 칸 하나가 가질 수 있는 최소 크기
+export const LAYOUT_MIN_PX = 80;    // 칸 하나가 가질 수 있는 최소 크기
 const EMPTY_ID_PREFIX = 'empty:';
 
 function makeLayoutCell(channelId) {
@@ -70,7 +70,7 @@ function createAutoLayout(channelIds) {
 
 // ── 저장된 값이 배치 트리 모양인지 확인 ──
 // 저장소가 손상되었거나 옛 버전 값이 남아 있을 때 그대로 쓰면 화면이 깨진다.
-function isValidLayout(node) {
+export function isValidLayout(node) {
   if (!node || typeof node !== 'object') return false;
   if (node.type === 'cell') return typeof node.channelId === 'string' && node.channelId.length > 0;
   if (node.type === 'empty') return typeof node.id === 'string' && node.id.startsWith(EMPTY_ID_PREFIX);
@@ -92,7 +92,7 @@ function collectLayoutChannelIds(node, out) {
 }
 
 // ── 트리에 들어 있는 빈 칸 ID 목록 ──
-function collectLayoutEmptyIds(node, out) {
+export function collectLayoutEmptyIds(node, out) {
   const result = out || [];
   if (!node || node.type === 'cell') return result;
   if (node.type === 'empty') { result.push(node.id); return result; }
@@ -113,7 +113,7 @@ function findLayoutLeaf(node, key) {
 
 // ── 끝 칸 하나를 트리에서 빼기 (방송 칸이면 채널 ID, 빈 칸이면 빈 칸 ID) ──
 // 형제가 하나만 남으면 나눔 칸을 없애고 그 형제가 자리를 통째로 흡수한다.
-function removeLayoutChannel(node, key) {
+export function removeLayoutChannel(node, key) {
   if (!node) return null;
   if (isLayoutLeaf(node)) return layoutLeafKey(node) === key ? null : node;
 
@@ -171,7 +171,7 @@ function addLayoutChannel(node, channelId, stageRect) {
 
 // ── 빈 칸 하나를 트리에 넣기 ──
 // 쪼갠 절반이 최소 크기보다 작아지면 넣지 않고 null을 돌려준다.
-function addLayoutEmpty(node, stageRect) {
+export function addLayoutEmpty(node, stageRect) {
   if (!node) return null;
 
   const target = findWidestLayoutCell(node, stageRect);
@@ -191,14 +191,14 @@ function removeLayoutEmpties(node) {
 }
 
 // ── 들어 있는 채널이 같은지 (순서는 보지 않는다) ──
-function hasSameLayoutChannels(idsA, idsB) {
+export function hasSameLayoutChannels(idsA, idsB) {
   return idsA.length === idsB.length && idsA.every(id => idsB.includes(id));
 }
 
 // ── 시청 목록과 배치 맞추기 ──
 // 목록이 배치와 다르면 빈 칸을 모두 없앤다. 그다음 목록에서 빠진 채널의 칸은 없애고,
 // 칸이 없는 채널은 새로 넣는다.
-function syncLayoutWithList(node, channelIds, stageRect) {
+export function syncLayoutWithList(node, channelIds, stageRect) {
   if (!node) return createAutoLayout(channelIds);
 
   let tree = hasSameLayoutChannels(collectLayoutChannelIds(node), channelIds)
@@ -221,7 +221,7 @@ function syncLayoutWithList(node, channelIds, stageRect) {
 
 // ── 두 끝 칸을 맞바꾸기 ──
 // 배치 구조는 그대로 두고 어느 자리에 어느 칸이 들어가는지만 바꾼다.
-function swapLayoutChannels(node, idA, idB) {
+export function swapLayoutChannels(node, idA, idB) {
   const leafA = findLayoutLeaf(node, idA);
   const leafB = findLayoutLeaf(node, idB);
   if (!leafA || !leafB) return node;
@@ -242,7 +242,7 @@ function swapLayoutChannels(node, idA, idB) {
 // 옮길 칸을 원래 자리에서 먼저 뺀 뒤(형제 칸이 그 자리를 흡수한다),
 // 목적지 칸을 둘로 쪼개 그 안에 넣는다. 새로 쪼갠 두 칸은 반반으로 시작한다.
 // side — 'left' | 'right' | 'top' | 'bottom'
-function moveLayoutChannel(node, sourceId, targetId, side) {
+export function moveLayoutChannel(node, sourceId, targetId, side) {
   if (!node || sourceId === targetId) return node;
 
   const sourceLeaf = findLayoutLeaf(node, sourceId);
@@ -265,7 +265,7 @@ function moveLayoutChannel(node, sourceId, targetId, side) {
 // cells   — 끝 칸의 자리 { key, node, x, y, w, h }. key는 채널 ID 또는 빈 칸 ID
 // handles — 칸 사이 경계 { node, index, dir, x, y, len, total }
 //           node/index 는 "어느 나눔 칸의 몇 번째 경계인지"로, 드래그할 때 쓴다.
-function computeLayoutRects(node, rect) {
+export function computeLayoutRects(node, rect) {
   const out = { cells: [], handles: [] };
   walkLayout(node, rect, out);
   return out;
@@ -304,7 +304,7 @@ function walkLayout(node, rect, out) {
 // ── 경계를 끌었을 때 비율 다시 계산 ──
 // 경계 양쪽 두 칸만 서로 주고받는다. 나머지 칸은 건드리지 않는다.
 // 어느 쪽도 최소 크기보다 작아지지 않도록 이동량을 잘라낸다.
-function resizeLayoutRatios(node, index, startRatios, deltaPx, total) {
+export function resizeLayoutRatios(node, index, startRatios, deltaPx, total) {
   const before = startRatios[index];
   const after  = startRatios[index + 1];
 

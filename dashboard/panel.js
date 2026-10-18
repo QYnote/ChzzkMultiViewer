@@ -6,6 +6,10 @@
 // 원래 가진 음량 조절을 쓴다. 우리가 따로 조절하면 방송 페이지가 기억하는 값과
 // 어긋나 다음에 열 때 엉뚱한 음량으로 시작한다.
 
+import { startCellDrag } from './layout-drag.js';
+import { buildIframeSrc } from './frame.js';
+import { createInitNotice } from './notices.js';
+
 // 방송 페이지가 온전히 그려지는 최소 너비. 플랫폼마다 다르다.
 // 칸이 이보다 좁으면 이 너비로 그린 뒤 줄여서 끼운다.
 // 올리면 좁은 칸에서 글씨가 작아지고, 내리면 페이지가 삐져나가 스크롤 막대가 생긴다.
@@ -22,7 +26,7 @@
 //    무관하게 늘 같은 폭으로 그려야 하지만, 그러면 큰 칸이 확대되어 흐릿해진다.
 const MIN_PAGE_WIDTH = { soop: 640, chzzk: 960 };
 
-function createCellOverlay(streamer, iframe, box) {
+export function createCellOverlay(streamer, iframe, box) {
   const overlay = document.createElement('div');
   overlay.className = 'cell-overlay';
   overlay.innerHTML = `
