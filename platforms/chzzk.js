@@ -1,4 +1,4 @@
-const ChzzkAdapter = {
+export const ChzzkAdapter = {
   id: 'chzzk',
 
   async fetchFollowingList() {

@@ -1,4 +1,4 @@
-const SoopAdapter = {
+export const SoopAdapter = {
   id: 'soop',
 
   async fetchFollowingList() {

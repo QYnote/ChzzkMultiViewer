@@ -19,7 +19,8 @@
         "https://myapi.sooplive.com/*"
     ],
     "background": {
-        "service_worker": "background.js"
+        "service_worker": "background.js",
+        "type": "module"
     },
     "icons": {
         "16":  "resources/main_icon_16.png",
