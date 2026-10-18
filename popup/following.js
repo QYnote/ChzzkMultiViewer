@@ -1,3 +1,24 @@
+// ── 팔로잉 화면 ──
+// 치지직·SOOP 팔로잉 목록을 불러와 보여 주고, 즐겨찾기·시청 목록에 더한다.
+
+import { getFavoriteTree, addToFavoriteRoot, getCurrentViewList, addToCurrentView } from './storage.js';
+import { collectAllChannelIds } from './favorite-model.js';
+import { setMiniButtonStyle } from './ui.js';
+
+const btnLoadFollowing           = document.getElementById('btn-load-following');
+const loginRequiredGuide         = document.getElementById('login-required-guide');
+const linkGoLogin                = document.getElementById('link-go-login');
+const followingSyncContainer     = document.getElementById('following-sync-container');
+const followingApiListDiv        = document.getElementById('following-api-list');
+const btnLoadSoopFollowing       = document.getElementById('btn-load-soop-following');
+const soopLoginRequiredGuide     = document.getElementById('soop-login-required-guide');
+const linkGoSoopLogin            = document.getElementById('link-go-soop-login');
+const soopFollowingSyncContainer = document.getElementById('soop-following-sync-container');
+const soopFollowingApiListDiv    = document.getElementById('soop-following-api-list');
+
+// 시작 부분이 넘겨주는 전체 다시 그리기
+let refreshAll = () => {};
+
 // ── 치지직 로그인 상태 확인 및 UI 표시 ──
 function checkLoginStatus() {
   Promise.all([
@@ -40,9 +61,7 @@ function renderSoopFollowingList(streamerList) {
   header.textContent = `총 ${streamerList.length}명 팔로잉 · LIVE ${liveCount}명`;
   soopFollowingApiListDiv.appendChild(header);
 
-  chrome.storage.local.get(['currentViewList'], (result) => {
-    const currentList = result.currentViewList || [];
-
+  getCurrentViewList((currentList) => {
     getFavoriteTree((tree) => {
       const allFavIds = collectAllChannelIds(tree);
 
@@ -87,16 +106,12 @@ function renderSoopFollowingList(streamerList) {
         setMiniButtonStyle(btnFav, inFavorite ? '#e6a817' : '#bbb');
         btnFav.disabled = inFavorite;
         btnFav.addEventListener('click', () => {
-          getFavoriteTree((t) => {
-            const ids = collectAllChannelIds(t);
-            if (ids.has(channelId)) return;
-            t.items.push({ channelId, name: channelName, platform: 'soop' });
-            saveFavoriteTree(t, () => {
-              btnFav.textContent = '★ 즐겨찾기';
-              btnFav.style.backgroundColor = '#e6a817';
-              btnFav.disabled = true;
-              loadAndRenderData();
-            });
+          addToFavoriteRoot({ channelId, name: channelName, platform: 'soop' }, (added) => {
+            if (!added) return;
+            btnFav.textContent = '★ 즐겨찾기';
+            btnFav.style.backgroundColor = '#e6a817';
+            btnFav.disabled = true;
+            refreshAll();
           });
         });
 
@@ -105,16 +120,13 @@ function renderSoopFollowingList(streamerList) {
         setMiniButtonStyle(btnAdd, inCurrent ? '#bbb' : '#3B9ED6');
         btnAdd.disabled = inCurrent;
         btnAdd.addEventListener('click', () => {
-          chrome.storage.local.get(['currentViewList'], (res) => {
-            const list = res.currentViewList || [];
-            if (list.some(s => s.channelId === channelId && s.platform === 'soop')) return;
-            list.push({ channelId, name: channelName, platform: 'soop' });
-            chrome.storage.local.set({ currentViewList: list }, () => {
-              btnAdd.textContent = '추가됨';
-              btnAdd.style.backgroundColor = '#bbb';
-              btnAdd.disabled = true;
-              loadAndRenderData();
-            });
+          const isSame = s => s.channelId === channelId && s.platform === 'soop';
+          addToCurrentView({ channelId, name: channelName, platform: 'soop' }, isSame, (added) => {
+            if (!added) return;
+            btnAdd.textContent = '추가됨';
+            btnAdd.style.backgroundColor = '#bbb';
+            btnAdd.disabled = true;
+            refreshAll();
           });
         });
 
@@ -128,7 +140,8 @@ function renderSoopFollowingList(streamerList) {
 }
 
 // ── SOOP 팔로잉 목록 불러오기 이벤트 ──
-function initSoopFollowingEvents() {
+export function initSoopFollowingEvents(deps) {
+  refreshAll = deps.refreshAll;
   checkSoopLoginStatus();
 
   if (linkGoSoopLogin) {
@@ -164,7 +177,8 @@ function initSoopFollowingEvents() {
 }
 
 // ── 치지직 팔로잉 목록 불러오기 이벤트 ──
-function initFollowingEvents() {
+export function initFollowingEvents(deps) {
+  refreshAll = deps.refreshAll;
   checkLoginStatus();
 
   if (linkGoLogin) {
@@ -263,9 +277,7 @@ function renderFollowingApiList(followList) {
   header.textContent = `총 ${followList.length}명 팔로잉 · LIVE ${liveCount}명`;
   followingApiListDiv.appendChild(header);
 
-  chrome.storage.local.get(['currentViewList'], (result) => {
-    const currentList = result.currentViewList || [];
-
+  getCurrentViewList((currentList) => {
     getFavoriteTree((tree) => {
       const allFavIds = collectAllChannelIds(tree);
 
@@ -310,16 +322,12 @@ function renderFollowingApiList(followList) {
         setMiniButtonStyle(btnFav, inFavorite ? '#e6a817' : '#bbb');
         btnFav.disabled = inFavorite;
         btnFav.addEventListener('click', () => {
-          getFavoriteTree((t) => {
-            const ids = collectAllChannelIds(t);
-            if (ids.has(channelId)) return;
-            t.items.push({ channelId, name: channelName });
-            saveFavoriteTree(t, () => {
-              btnFav.textContent = '★ 즐겨찾기';
-              btnFav.style.backgroundColor = '#e6a817';
-              btnFav.disabled = true;
-              loadAndRenderData();
-            });
+          addToFavoriteRoot({ channelId, name: channelName }, (added) => {
+            if (!added) return;
+            btnFav.textContent = '★ 즐겨찾기';
+            btnFav.style.backgroundColor = '#e6a817';
+            btnFav.disabled = true;
+            refreshAll();
           });
         });
 
@@ -328,16 +336,13 @@ function renderFollowingApiList(followList) {
         setMiniButtonStyle(btnAdd, inCurrent ? '#bbb' : '#3B9ED6');
         btnAdd.disabled = inCurrent;
         btnAdd.addEventListener('click', () => {
-          chrome.storage.local.get(['currentViewList'], (res) => {
-            const list = res.currentViewList || [];
-            if (list.some(s => s.channelId === channelId)) return;
-            list.push({ channelId, name: channelName, platform: 'chzzk' });
-            chrome.storage.local.set({ currentViewList: list }, () => {
-              btnAdd.textContent = '추가됨';
-              btnAdd.style.backgroundColor = '#bbb';
-              btnAdd.disabled = true;
-              loadAndRenderData();
-            });
+          const isSame = s => s.channelId === channelId;
+          addToCurrentView({ channelId, name: channelName, platform: 'chzzk' }, isSame, (added) => {
+            if (!added) return;
+            btnAdd.textContent = '추가됨';
+            btnAdd.style.backgroundColor = '#bbb';
+            btnAdd.disabled = true;
+            refreshAll();
           });
         });
 
