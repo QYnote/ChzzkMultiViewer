@@ -4,7 +4,8 @@
 // 상자를 다른 부모 밑으로 옮기면 브라우저가 그 안의 방송을 버리고 다시 읽어들이기
 // 때문이다. 자리만 옮기면 영상이 끊기지 않는다.
 
-// stageEl(바탕) · layoutTree(현재 배치) · channelBoxes(채널 ID → 상자)는 main.js에서 선언한다.
+// stageEl(바탕) · layoutTree(현재 배치) · channelBoxes(채널 ID → 상자) · emptyBoxes(빈 칸 ID → 상자)는
+// main.js에서 선언한다.
 
 const LAYOUT_HANDLE_PX = 8;               // 경계를 잡을 수 있는 두께
 
@@ -19,6 +20,11 @@ function readLayoutTree(callback) {
     const saved = result.dashboardLayoutTree;
     callback(isValidLayout(saved) ? saved : null);
   });
+}
+
+// ── 끝 칸 열쇠로 상자 찾기 (방송 칸이든 빈 칸이든) ──
+function getCellBox(key) {
+  return channelBoxes.get(key) || emptyBoxes.get(key);
 }
 
 // ── 바탕 크기 ──
@@ -37,9 +43,9 @@ function applyLayout() {
 
   const placed = new Set();
   cells.forEach(cell => {
-    const box = channelBoxes.get(cell.channelId);
+    const box = getCellBox(cell.key);
     if (!box) return;
-    placed.add(cell.channelId);
+    placed.add(cell.key);
     box.style.display = '';
     box.style.left   = cell.x + 'px';
     box.style.top    = cell.y + 'px';
@@ -48,11 +54,25 @@ function applyLayout() {
   });
 
   // 트리에 자리가 없는 상자는 숨긴다 (정상 상태에서는 생기지 않는다)
-  channelBoxes.forEach((box, channelId) => {
-    if (!placed.has(channelId)) box.style.display = 'none';
-  });
+  [channelBoxes, emptyBoxes].forEach(boxes => boxes.forEach((box, key) => {
+    if (!placed.has(key)) box.style.display = 'none';
+  }));
 
   renderLayoutHandles(handles);
+}
+
+// ── 칸을 닫은 뒤 화면과 저장값 정리 ──
+// 칸이 남아 있으면 다시 배치해 저장하고, 하나도 없으면 저장된 배치를 지우고 안내를 띄운다.
+// 채널 칸을 모두 닫아도 빈 칸이 남아 있으면 안내를 띄우지 않는다. 안내가 빈 칸을 가린다.
+function applyOrClearLayout() {
+  if (layoutTree) {
+    applyLayout();
+    saveLayoutTree();
+  } else {
+    stageEl.querySelectorAll('.layout-handle').forEach(el => el.remove());
+    chrome.storage.local.remove('dashboardLayoutTree');
+  }
+  emptyNotice.style.display = layoutTree ? 'none' : 'flex';
 }
 
 // ── 경계 다시 그리기 ──

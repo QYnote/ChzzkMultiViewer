@@ -56,7 +56,8 @@ function createInitNotice() {
   const notice = document.createElement('div');
   notice.className = 'init-notice';
   notice.textContent = '초기화 진행중입니다';
-  // 와이드 전환 완료 신호가 오지 않는 경우를 대비한 안전장치 (최대 1분 시도 + 여유시간)
+  // 와이드 전환 완료 신호가 오지 않는 경우를 대비한 안전장치
+  // (전환 시도는 영상 재생 2초 뒤부터 약 18초. 영상이 늦게 시작하는 경우까지 넉넉히 잡았다)
   setTimeout(() => notice.remove(), 65000);
   return notice;
 }
@@ -139,12 +140,14 @@ function loadDashboard() {
 
     streamerCountEl.textContent = list.length;
     emptyNotice.style.display = list.length === 0 ? 'flex' : 'none';
+    updateAddEmptyButton();
 
     applyAutoSync(settings);
     applyProfileDisplay(settings);
 
     if (list.length === 0) {
       layoutTree = null;
+      syncEmptyBoxes();
       stageEl.querySelectorAll('.layout-handle').forEach(el => el.remove());
       return;
     }
@@ -156,7 +159,9 @@ function loadDashboard() {
     });
 
     readLayoutTree((saved) => {
+      // 목록이 저장된 배치와 다르면 이 안에서 빈 칸이 모두 빠진다
       layoutTree = syncLayoutWithList(saved, loadedViewList, getStageRect());
+      syncEmptyBoxes();
       applyLayout();
       saveLayoutTree();
     });
@@ -212,6 +217,7 @@ function createChannelBox(streamer) {
 
 // ── 채널 하나 닫기 ──
 // 시청 목록에서 빼고, 그 칸이 있던 자리는 형제 칸이 흡수한다.
+// 채널 칸을 모두 닫아도 빈 칸이 남아 있으면 배치를 지우지 않는다.
 function removeChannelFromDashboard(channelId) {
   chrome.storage.local.get(['currentViewList'], (result) => {
     const list = (result.currentViewList || []).filter(s => s.channelId !== channelId);
@@ -222,15 +228,10 @@ function removeChannelFromDashboard(channelId) {
       channelBoxes.delete(channelId);
       streamerCountEl.textContent = list.length;
 
+      updateAddEmptyButton();
+
       layoutTree = removeLayoutChannel(layoutTree, channelId);
-      if (layoutTree) {
-        applyLayout();
-        saveLayoutTree();
-      } else {
-        stageEl.querySelectorAll('.layout-handle').forEach(el => el.remove());
-        chrome.storage.local.remove('dashboardLayoutTree');
-      }
-      emptyNotice.style.display = list.length === 0 ? 'flex' : 'none';
+      applyOrClearLayout();
     });
   });
 }

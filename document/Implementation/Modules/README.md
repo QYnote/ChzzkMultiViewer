@@ -102,6 +102,7 @@ source/
 │   ├── layout-tree.js     배치 트리 계산 (자동 배치, 칸 추가/제거/교환, 좌표, 비율)
 │   ├── layout-view.js     배치를 화면에 반영, 경계 드래그, 배치 저장
 │   ├── layout-drag.js     손잡이 드래그로 자리 옮기기·쪼개기
+│   ├── empty-cell.js      빈 칸 상자, 빈 칸 추가 버튼, 빈 칸 닫기
 │   ├── panel.js           칸 조작 줄과 메뉴, 영역 확대, 좁은 칸 축소
 │   ├── player.js          iframe 생성, 칸 상자 생성, 생방송 조회, 안내
 │   └── control.js         자동 동기화, 채널 표시 방식

@@ -18,7 +18,7 @@ function findDropTarget(clientX, clientY, sourceId) {
 
   const { cells } = computeLayoutRects(layoutTree, getStageRect());
   const cell = cells.find(c => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
-  if (!cell || cell.channelId === sourceId) return null;
+  if (!cell || cell.key === sourceId) return null;
 
   // 네 변까지의 거리를 비율로 재서 가장 가까운 변을 고른다.
   // 모서리에서는 더 가까운 쪽이 이긴다.
@@ -90,7 +90,7 @@ function startCellDrag(e, sourceId) {
     document.querySelectorAll('iframe').forEach(f => f.style.pointerEvents = 'none');
     document.body.style.userSelect = 'none';
     document.body.style.cursor = 'grabbing';
-    channelBoxes.get(sourceId)?.classList.add('is-dragging');
+    getCellBox(sourceId)?.classList.add('is-dragging');
 
     indicator = document.createElement('div');
     indicator.className = 'drop-indicator';
@@ -99,7 +99,7 @@ function startCellDrag(e, sourceId) {
 
     ghost = document.createElement('div');
     ghost.className = 'drag-ghost';
-    ghost.textContent = channelBoxes.get(sourceId)?.dataset.name || '';
+    ghost.textContent = getCellBox(sourceId)?.dataset.name || '';
     document.body.appendChild(ghost);
   }
 
@@ -124,7 +124,7 @@ function startCellDrag(e, sourceId) {
 
     indicator?.remove();
     ghost?.remove();
-    channelBoxes.get(sourceId)?.classList.remove('is-dragging');
+    getCellBox(sourceId)?.classList.remove('is-dragging');
     document.querySelectorAll('iframe').forEach(f => f.style.pointerEvents = '');
     document.body.style.userSelect = '';
     document.body.style.cursor = '';
@@ -138,8 +138,8 @@ function startCellDrag(e, sourceId) {
 
     // 트리만 고치고 방송 화면 상자는 새 좌표로 옮겨질 뿐이라 영상이 끊기지 않는다
     layoutTree = target.side === 'center'
-      ? swapLayoutChannels(layoutTree, sourceId, target.cell.channelId)
-      : moveLayoutChannel(layoutTree, sourceId, target.cell.channelId, target.side);
+      ? swapLayoutChannels(layoutTree, sourceId, target.cell.key)
+      : moveLayoutChannel(layoutTree, sourceId, target.cell.key, target.side);
 
     applyLayout();
     saveLayoutTree();

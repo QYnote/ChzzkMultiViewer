@@ -85,6 +85,29 @@
       font-weight: 700;
     }
 
+    #btn-add-empty {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: #1a1d24;
+      border: 1px solid #2a2d38;
+      color: #c9ccd3;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.1s;
+    }
+
+    #btn-add-empty:hover:not(:disabled) {
+      background: #242833;
+    }
+
+    /* 채널이 없으면 좁혀 둘 칸이 없으므로 누를 수 없다 */
+    #btn-add-empty:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
     /* ── 칸이 놓이는 바탕 ── */
     /* 방송 화면 상자는 여기에 절대 좌표로 놓인다. 자리만 옮기고 부모는 바꾸지 않는다. */
     .stage {
@@ -102,6 +125,26 @@
       border: 1px solid #1e2028;
       border-radius: 4px;
       overflow: hidden;
+    }
+
+    /* ── 빈 칸 ── */
+    /* 채널 없이 자리만 차지한다. 바탕과 거의 같은 색으로 두어 비워 둔 자리로 보이게 한다. */
+    .cell-box.is-empty {
+      background: #0d0f13;
+      border-style: dashed;
+      border-color: #262a33;
+    }
+
+    .cell-empty-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: #3a3f4b;
+      pointer-events: none;
+      user-select: none;
     }
 
     .cell-frame {
@@ -516,6 +559,7 @@
     <span id="sync-badge"></span>
     <div class="header-right">
       <span class="status-text">시청 중 <strong id="streamer-count">0</strong>채널</span>
+      <button id="btn-add-empty" title="채널 없이 자리만 차지하는 칸을 넣습니다" disabled>빈 칸 추가</button>
     </div>
   </header>
 
@@ -534,6 +578,7 @@
   <script src="dashboard/layout-tree.js"></script>
   <script src="dashboard/layout-view.js"></script>
   <script src="dashboard/layout-drag.js"></script>
+  <script src="dashboard/empty-cell.js"></script>
   <script src="dashboard/panel.js"></script>
   <script src="dashboard/player.js"></script>
   <script src="dashboard/control.js"></script>
