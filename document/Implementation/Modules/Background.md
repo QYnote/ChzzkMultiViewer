@@ -67,6 +67,7 @@ graph LR
 ```
 
 - Platforms 어댑터를 직접 로드해서 쓴다. 조회 내용 자체는 Platforms 책임이다.
+  - 서비스 워커를 **표준 모듈 형식으로 등록**해 Platforms를 가져다 쓴다(`manifest.json`의 `background.type: "module"`). 이 형식에서는 예전 방식의 스크립트 불러오기(`importScripts`)를 쓸 수 없다 — [TechStack](../TechStack.md)
 - Popup·Dashboard는 팔로잉 목록·생방송 상태를 이 모듈을 거쳐서만 얻는다.
 
 [^1]: 크롬 확장 개발 지원팀(Chrome Extensions DevRel)이 확장 페이지 안에 띄운 화면의 헤더를 지울 때 권장한 조건 조합이다 — 칸 화면(`sub_frame`) · 요청 도메인 · 요청 시작 도메인에 확장 식별값. 2026-10-07 실제 대시보드에서 규칙이 이 요청에 걸리는 것을 확인했다.
