@@ -1,16 +1,34 @@
 // ── 배치 트리 (순수 계산, DOM을 건드리지 않는다) ──
 //
-// 화면은 칸을 재귀적으로 쪼개서 만든다. 칸은 두 종류다.
+// 화면은 칸을 재귀적으로 쪼개서 만든다. 칸은 세 종류다.
 //   나눔 칸: { type:'split', dir:'row'|'col', ratios:[...], children:[...] }
 //   방송 칸: { type:'cell', channelId:'...' }
+//   빈 칸:   { type:'empty', id:'empty:...' }
 //
 // dir 'row' 는 좌우로 나눈 것, 'col' 은 위아래로 나눈 것이다.
 // ratios 는 합이 1인 비율이라 창 크기가 바뀌어도 배치가 그대로 유지된다.
+//
+// 방송 칸과 빈 칸은 더 쪼개지지 않는 끝 칸이다. 끝 칸은 열쇠 하나로 가리킨다.
+// 방송 칸은 채널 ID, 빈 칸은 'empty:'로 시작하는 ID다. 채널 ID에는 ':'가 들어가지 않으므로
+// 둘이 겹치지 않는다.
 
 const LAYOUT_MIN_PX = 80;    // 칸 하나가 가질 수 있는 최소 크기
+const EMPTY_ID_PREFIX = 'empty:';
 
 function makeLayoutCell(channelId) {
   return { type: 'cell', channelId };
+}
+
+function makeLayoutEmpty() {
+  return { type: 'empty', id: EMPTY_ID_PREFIX + crypto.randomUUID() };
+}
+
+function isLayoutLeaf(node) {
+  return node.type === 'cell' || node.type === 'empty';
+}
+
+function layoutLeafKey(node) {
+  return node.type === 'cell' ? node.channelId : node.id;
 }
 
 function makeLayoutSplit(dir, children, ratios) {
@@ -55,6 +73,7 @@ function createAutoLayout(channelIds) {
 function isValidLayout(node) {
   if (!node || typeof node !== 'object') return false;
   if (node.type === 'cell') return typeof node.channelId === 'string' && node.channelId.length > 0;
+  if (node.type === 'empty') return typeof node.id === 'string' && node.id.startsWith(EMPTY_ID_PREFIX);
   if (node.type !== 'split') return false;
   if (node.dir !== 'row' && node.dir !== 'col') return false;
   if (!Array.isArray(node.children) || !Array.isArray(node.ratios)) return false;
@@ -63,25 +82,45 @@ function isValidLayout(node) {
   return node.children.every(isValidLayout);
 }
 
-// ── 트리에 들어 있는 채널 목록 ──
+// ── 트리에 들어 있는 채널 목록 (빈 칸은 빼고) ──
 function collectLayoutChannelIds(node, out) {
   const result = out || [];
-  if (!node) return result;
+  if (!node || node.type === 'empty') return result;
   if (node.type === 'cell') { result.push(node.channelId); return result; }
   node.children.forEach(child => collectLayoutChannelIds(child, result));
   return result;
 }
 
-// ── 채널 하나를 트리에서 빼기 ──
-// 형제가 하나만 남으면 나눔 칸을 없애고 그 형제가 자리를 통째로 흡수한다.
-function removeLayoutChannel(node, channelId) {
+// ── 트리에 들어 있는 빈 칸 ID 목록 ──
+function collectLayoutEmptyIds(node, out) {
+  const result = out || [];
+  if (!node || node.type === 'cell') return result;
+  if (node.type === 'empty') { result.push(node.id); return result; }
+  node.children.forEach(child => collectLayoutEmptyIds(child, result));
+  return result;
+}
+
+// ── 열쇠로 끝 칸 찾기 ──
+function findLayoutLeaf(node, key) {
   if (!node) return null;
-  if (node.type === 'cell') return node.channelId === channelId ? null : node;
+  if (isLayoutLeaf(node)) return layoutLeafKey(node) === key ? node : null;
+  for (const child of node.children) {
+    const found = findLayoutLeaf(child, key);
+    if (found) return found;
+  }
+  return null;
+}
+
+// ── 끝 칸 하나를 트리에서 빼기 (방송 칸이면 채널 ID, 빈 칸이면 빈 칸 ID) ──
+// 형제가 하나만 남으면 나눔 칸을 없애고 그 형제가 자리를 통째로 흡수한다.
+function removeLayoutChannel(node, key) {
+  if (!node) return null;
+  if (isLayoutLeaf(node)) return layoutLeafKey(node) === key ? null : node;
 
   const keptChildren = [];
   const keptRatios   = [];
   node.children.forEach((child, i) => {
-    const next = removeLayoutChannel(child, channelId);
+    const next = removeLayoutChannel(child, key);
     if (next) { keptChildren.push(next); keptRatios.push(node.ratios[i]); }
   });
 
@@ -92,43 +131,81 @@ function removeLayoutChannel(node, channelId) {
   return makeLayoutSplit(node.dir, keptChildren, keptRatios.map(r => r / sum));
 }
 
-// ── 특정 방송 칸을 다른 칸으로 갈아 끼우기 ──
-function replaceLayoutCell(node, channelId, replacement) {
+// ── 특정 끝 칸을 다른 칸으로 갈아 끼우기 ──
+function replaceLayoutCell(node, key, replacement) {
   if (!node) return null;
-  if (node.type === 'cell') return node.channelId === channelId ? replacement : node;
+  if (isLayoutLeaf(node)) return layoutLeafKey(node) === key ? replacement : node;
   return makeLayoutSplit(
     node.dir,
-    node.children.map(child => replaceLayoutCell(child, channelId, replacement)),
+    node.children.map(child => replaceLayoutCell(child, key, replacement)),
     node.ratios.slice()
   );
 }
 
-// ── 채널 하나를 트리에 넣기 ──
-// 가장 넓은 칸을 반으로 쪼갠다. 가로로 긴 칸은 좌우로, 세로로 긴 칸은 위아래로 자른다.
-function addLayoutChannel(node, channelId, stageRect) {
-  if (!node) return makeLayoutCell(channelId);
-
+// ── 가장 넓은 칸 찾기 ──
+function findWidestLayoutCell(node, stageRect) {
   const { cells } = computeLayoutRects(node, stageRect);
-  if (cells.length === 0) return makeLayoutCell(channelId);
-
-  let target = cells[0];
+  let target = null;
   for (const cell of cells) {
-    if (cell.w * cell.h > target.w * target.h) target = cell;
+    if (!target || cell.w * cell.h > target.w * target.h) target = cell;
   }
+  return target;
+}
+
+// ── 끝 칸 하나를 트리에 넣기 ──
+// 가장 넓은 칸을 반으로 쪼갠다. 가로로 긴 칸은 좌우로, 세로로 긴 칸은 위아래로 자른다.
+function insertLayoutLeaf(node, leaf, stageRect) {
+  if (!node) return leaf;
+
+  const target = findWidestLayoutCell(node, stageRect);
+  if (!target) return leaf;
 
   const dir = target.w >= target.h ? 'row' : 'col';
-  return replaceLayoutCell(node, target.channelId, makeLayoutSplit(dir, [
-    makeLayoutCell(target.channelId),
-    makeLayoutCell(channelId)
-  ]));
+  return replaceLayoutCell(node, target.key, makeLayoutSplit(dir, [target.node, leaf]));
+}
+
+// ── 채널 하나를 트리에 넣기 ──
+function addLayoutChannel(node, channelId, stageRect) {
+  return insertLayoutLeaf(node, makeLayoutCell(channelId), stageRect);
+}
+
+// ── 빈 칸 하나를 트리에 넣기 ──
+// 쪼갠 절반이 최소 크기보다 작아지면 넣지 않고 null을 돌려준다.
+function addLayoutEmpty(node, stageRect) {
+  if (!node) return null;
+
+  const target = findWidestLayoutCell(node, stageRect);
+  if (!target) return null;
+
+  const half = target.w >= target.h ? target.w / 2 : target.h / 2;
+  if (half < LAYOUT_MIN_PX) return null;
+
+  return insertLayoutLeaf(node, makeLayoutEmpty(), stageRect);
+}
+
+// ── 빈 칸을 모두 빼기 ──
+function removeLayoutEmpties(node) {
+  let tree = node;
+  collectLayoutEmptyIds(node).forEach(id => { tree = removeLayoutChannel(tree, id); });
+  return tree;
+}
+
+// ── 들어 있는 채널이 같은지 (순서는 보지 않는다) ──
+function hasSameLayoutChannels(idsA, idsB) {
+  return idsA.length === idsB.length && idsA.every(id => idsB.includes(id));
 }
 
 // ── 시청 목록과 배치 맞추기 ──
-// 목록에서 빠진 채널의 칸은 없애고, 칸이 없는 채널은 새로 넣는다.
+// 목록이 배치와 다르면 빈 칸을 모두 없앤다. 그다음 목록에서 빠진 채널의 칸은 없애고,
+// 칸이 없는 채널은 새로 넣는다.
 function syncLayoutWithList(node, channelIds, stageRect) {
   if (!node) return createAutoLayout(channelIds);
 
-  let tree = node;
+  let tree = hasSameLayoutChannels(collectLayoutChannelIds(node), channelIds)
+    ? node
+    : removeLayoutEmpties(node);
+  if (!tree) return createAutoLayout(channelIds);
+
   collectLayoutChannelIds(tree).forEach(id => {
     if (!channelIds.includes(id)) tree = removeLayoutChannel(tree, id);
   });
@@ -142,28 +219,35 @@ function syncLayoutWithList(node, channelIds, stageRect) {
   return tree;
 }
 
-// ── 두 칸의 채널을 맞바꾸기 ──
-// 배치 구조는 그대로 두고 어느 칸이 어느 채널을 담는지만 바꾼다.
+// ── 두 끝 칸을 맞바꾸기 ──
+// 배치 구조는 그대로 두고 어느 자리에 어느 칸이 들어가는지만 바꾼다.
 function swapLayoutChannels(node, idA, idB) {
-  if (!node) return null;
-  if (node.type === 'cell') {
-    if (node.channelId === idA) return makeLayoutCell(idB);
-    if (node.channelId === idB) return makeLayoutCell(idA);
-    return node;
+  const leafA = findLayoutLeaf(node, idA);
+  const leafB = findLayoutLeaf(node, idB);
+  if (!leafA || !leafB) return node;
+
+  function swap(n) {
+    if (isLayoutLeaf(n)) {
+      const key = layoutLeafKey(n);
+      if (key === idA) return leafB;
+      if (key === idB) return leafA;
+      return n;
+    }
+    return makeLayoutSplit(n.dir, n.children.map(swap), n.ratios.slice());
   }
-  return makeLayoutSplit(
-    node.dir,
-    node.children.map(child => swapLayoutChannels(child, idA, idB)),
-    node.ratios.slice()
-  );
+  return swap(node);
 }
 
-// ── 채널을 다른 칸의 가장자리로 옮기기 ──
-// 옮길 채널을 원래 자리에서 먼저 뺀 뒤(형제 칸이 그 자리를 흡수한다),
+// ── 끝 칸을 다른 칸의 가장자리로 옮기기 ──
+// 옮길 칸을 원래 자리에서 먼저 뺀 뒤(형제 칸이 그 자리를 흡수한다),
 // 목적지 칸을 둘로 쪼개 그 안에 넣는다. 새로 쪼갠 두 칸은 반반으로 시작한다.
 // side — 'left' | 'right' | 'top' | 'bottom'
 function moveLayoutChannel(node, sourceId, targetId, side) {
   if (!node || sourceId === targetId) return node;
+
+  const sourceLeaf = findLayoutLeaf(node, sourceId);
+  const targetLeaf = findLayoutLeaf(node, targetId);
+  if (!sourceLeaf || !targetLeaf) return node;
 
   const trimmed = removeLayoutChannel(node, sourceId);
   if (!trimmed) return node;
@@ -171,14 +255,14 @@ function moveLayoutChannel(node, sourceId, targetId, side) {
   const dir     = (side === 'left' || side === 'right') ? 'row' : 'col';
   const isFirst = (side === 'left' || side === 'top');
   const children = isFirst
-    ? [makeLayoutCell(sourceId), makeLayoutCell(targetId)]
-    : [makeLayoutCell(targetId), makeLayoutCell(sourceId)];
+    ? [sourceLeaf, targetLeaf]
+    : [targetLeaf, sourceLeaf];
 
   return replaceLayoutCell(trimmed, targetId, makeLayoutSplit(dir, children));
 }
 
 // ── 트리를 실제 좌표로 펼치기 ──
-// cells   — 방송 칸의 자리 { channelId, x, y, w, h }
+// cells   — 끝 칸의 자리 { key, node, x, y, w, h }. key는 채널 ID 또는 빈 칸 ID
 // handles — 칸 사이 경계 { node, index, dir, x, y, len, total }
 //           node/index 는 "어느 나눔 칸의 몇 번째 경계인지"로, 드래그할 때 쓴다.
 function computeLayoutRects(node, rect) {
@@ -189,8 +273,8 @@ function computeLayoutRects(node, rect) {
 
 function walkLayout(node, rect, out) {
   if (!node) return;
-  if (node.type === 'cell') {
-    out.cells.push({ channelId: node.channelId, x: rect.x, y: rect.y, w: rect.w, h: rect.h });
+  if (isLayoutLeaf(node)) {
+    out.cells.push({ key: layoutLeafKey(node), node, x: rect.x, y: rect.y, w: rect.w, h: rect.h });
     return;
   }
 
