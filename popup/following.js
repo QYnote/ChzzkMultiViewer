@@ -140,9 +140,27 @@ function renderSoopFollowingList(streamerList) {
 }
 
 // ── SOOP 팔로잉 목록 불러오기 이벤트 ──
+// ── 사이트 접근 권한에 따라 불러오기 버튼 정하기 ──
+// 권한이 없으면 로그인 여부를 판단할 수 없다(쿠키도 조회도 막힌다). 그때 로그인 확인을 돌리면
+// "로그인이 필요합니다"가 잘못 뜨므로, 확인을 건너뛰고 버튼을 보이되 누를 수 없게 둔다.
+export function applyFollowingSiteAccess(granted) {
+  [btnLoadFollowing, btnLoadSoopFollowing].forEach(btn => {
+    if (!btn) return;
+    btn.disabled = !granted;
+    if (!granted) btn.style.display = '';
+  });
+
+  if (granted) {
+    checkLoginStatus();
+    checkSoopLoginStatus();
+  } else {
+    if (loginRequiredGuide) loginRequiredGuide.style.display = 'none';
+    if (soopLoginRequiredGuide) soopLoginRequiredGuide.style.display = 'none';
+  }
+}
+
 export function initSoopFollowingEvents(deps) {
   refreshAll = deps.refreshAll;
-  checkSoopLoginStatus();
 
   if (linkGoSoopLogin) {
     linkGoSoopLogin.addEventListener('click', (e) => {
@@ -179,7 +197,6 @@ export function initSoopFollowingEvents(deps) {
 // ── 치지직 팔로잉 목록 불러오기 이벤트 ──
 export function initFollowingEvents(deps) {
   refreshAll = deps.refreshAll;
-  checkLoginStatus();
 
   if (linkGoLogin) {
     linkGoLogin.addEventListener('click', (e) => {

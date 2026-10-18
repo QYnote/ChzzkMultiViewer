@@ -9,10 +9,11 @@ import { getViewListAndSettings, getFavoriteTree } from './storage.js';
 import { collectAllChannelIds } from './favorite-model.js';
 import { renderWatchlist, initWatchlistEvents } from './watchlist.js';
 import { renderFavoriteTree, initFavoriteTree } from './favorite-tree.js';
-import { initFollowingEvents, initSoopFollowingEvents } from './following.js';
+import { initFollowingEvents, initSoopFollowingEvents, applyFollowingSiteAccess } from './following.js';
 import { renderSettings, initSettingsEvents } from './settings.js';
 import { renderSavedLists, initSavedListEvents } from './saved-lists.js';
 import { findDashboardTab, notifyDashboard } from './dashboard-sync.js';
+import { checkSiteAccess, showSiteAccessNotice, initSiteAccess } from './site-access.js';
 
 const tabButtons       = document.querySelectorAll('.tab-btn');
 const tabContents      = document.querySelectorAll('.tab-content');
@@ -33,12 +34,29 @@ function refreshAll() {
   });
 }
 
+// ── 사이트 접근 권한에 따라 화면 정하기 ──
+// 권한이 없으면 안내 줄을 띄우고, 권한이 있어야 동작하는 버튼(대시보드 열기, 팔로잉 불러오기)을
+// 보이되 누를 수 없게 한다. 직접 추가·즐겨찾기·저장 목록·설정은 브라우저 안에서만 돌아 그대로 둔다.
+function applySiteAccess(granted) {
+  showSiteAccessNotice(!granted);
+  if (btnOpenDashboard) btnOpenDashboard.disabled = !granted;
+  applyFollowingSiteAccess(granted);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initTabEvent();
   initFavoriteKindEvents();
   initPlatformTabEvents();
   refreshAll();
   initButtonEvents();
+  initSiteAccess({
+    // 허용되면 막혔던 버튼을 살리고, 생방송 표시 등 조회를 다시 하도록 전체를 다시 그린다
+    onGranted: () => {
+      applySiteAccess(true);
+      refreshAll();
+    }
+  });
+  checkSiteAccess(applySiteAccess);
 });
 
 // ── 메인 탭 전환 ──

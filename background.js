@@ -14,6 +14,13 @@ chrome.runtime.onStartup.addListener(() => {
   injectSessionCookies();
 });
 
+// 사이트 접근 권한이 새로 생기면(팝업의 허용 버튼 등) 로그인 쿠키 규칙을 다시 만든다.
+// 권한이 없던 동안에는 쿠키를 읽지 못해 규칙을 만들지 못했으므로, 이대로면 브라우저를
+// 다시 켜거나 쿠키가 바뀔 때까지 방송 화면이 로그인 안 된 상태로 뜬다.
+chrome.permissions.onAdded.addListener(() => {
+  injectSessionCookies();
+});
+
 // 네이버/SOOP 로그인·로그아웃 감지 → 쿠키 규칙 갱신
 chrome.cookies.onChanged.addListener(({ cookie }) => {
   if (cookie.domain.includes('naver.com') || cookie.domain.includes('sooplive')) {

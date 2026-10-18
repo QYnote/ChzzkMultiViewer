@@ -17,6 +17,7 @@
 | 확장 설치·업데이트 (`runtime.onInstalled`) | 예전 규칙 정리, 끼워 넣기 제한 해제 규칙, 쿠키 싣기 규칙, SOOP 전용 스크립트 등록 |
 | 브라우저 시작 (`runtime.onStartup`) | 예전 규칙 정리, 끼워 넣기 제한 해제 규칙, 쿠키 싣기 규칙 |
 | 네이버·SOOP 쿠키 변경 (`cookies.onChanged`) | 쿠키 싣기 규칙을 새 값으로 다시 건다 |
+| 권한이 새로 생김 (`permissions.onAdded`) | 쿠키 싣기 규칙을 다시 건다. 사이트 접근 권한이 꺼져 있던 동안에는 쿠키를 읽지 못해 규칙을 걸지 못했기 때문이다 — [사이트 접근 권한 안내](../../Requirements/Functions/Channel-Selection.md#5-사이트-접근-권한-안내) |
 | Popup·Dashboard의 메시지 | SOOP 로그인 확인 · 팔로잉 목록 · 생방송 상태·프로필 사진 조회 |
 
 **입력**
