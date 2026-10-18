@@ -319,6 +319,30 @@
     }
     .btn-secondary:hover { background: var(--clr-light); color: var(--clr-dark); }
 
+    /* 사이트 접근 권한이 없어 누를 수 없는 버튼 — 보이되 흐리게 */
+    #btn-open-dashboard:disabled,
+    #btn-load-following:disabled,
+    #btn-load-soop-following:disabled { opacity: 0.45; cursor: not-allowed; }
+    #btn-open-dashboard:disabled:hover { background: var(--clr-dark); }
+    #btn-load-following:disabled:hover,
+    #btn-load-soop-following:disabled:hover { background: #fff; }
+
+    /* 사이트 접근 권한 안내 줄 */
+    .site-access-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: #fff4e5;
+      border-bottom: 1px solid #f5c27a;
+      font-size: 11px;
+      font-weight: bold;
+      color: #8a4b00;
+    }
+    .site-access-bar.show { display: flex; }
+    .site-access-bar span { flex: 1; }
+    #btn-grant-site-access { width: auto; padding: 3px 12px; font-size: 11px; }
+
     /* 기타설정 섹션 */
     .settings-section {
       padding: 12px 14px;
@@ -395,6 +419,12 @@
       <img src="resources/main_icon_32.png" alt="">
       MultiStream
     </div>
+  </div>
+
+  <!-- 사이트 접근 권한이 꺼져 있을 때만 보인다 -->
+  <div id="site-access-bar" class="site-access-bar">
+    <span>⚠ 사이트 접근 권한이 꺼져 있습니다</span>
+    <button id="btn-grant-site-access">허용</button>
   </div>
 
   <!-- 메인 탭 -->
