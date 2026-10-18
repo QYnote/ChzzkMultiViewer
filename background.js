@@ -1,4 +1,4 @@
-importScripts('platforms/chzzk.js', 'platforms/soop.js', 'platforms/index.js');
+import { getPlatform } from './platforms/index.js';
 
 // 서비스 워커 가동 시 SameSite 쿠키 제한을 무력화하는 브라우저 네트워크 규칙 강제 바인딩
 chrome.runtime.onInstalled.addListener(() => {

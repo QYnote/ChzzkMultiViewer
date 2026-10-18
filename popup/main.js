@@ -1,44 +1,43 @@
-// ── DOM 요소 (전역 공유) ──
-var tabButtons             = document.querySelectorAll('.tab-btn');
-var tabContents            = document.querySelectorAll('.tab-content');
-var currentViewListDiv     = document.getElementById('current-view-list');
-var bufferNoticeEl         = document.getElementById('buffer-notice');
-var btnOpenDashboard       = document.getElementById('btn-open-dashboard');
-var favoriteMasterListDiv  = document.getElementById('favorite-master-list');
-var inputChannelId         = document.getElementById('input-channel-id');
-var inputStreamerName       = document.getElementById('input-streamer-name');
-var btnAddManual           = document.getElementById('btn-add-manual');
-var btnLoadFollowing           = document.getElementById('btn-load-following');
-var loginRequiredGuide         = document.getElementById('login-required-guide');
-var linkGoLogin                = document.getElementById('link-go-login');
-var followingSyncContainer     = document.getElementById('following-sync-container');
-var followingApiListDiv        = document.getElementById('following-api-list');
-var btnLoadSoopFollowing       = document.getElementById('btn-load-soop-following');
-var soopLoginRequiredGuide     = document.getElementById('soop-login-required-guide');
-var linkGoSoopLogin            = document.getElementById('link-go-soop-login');
-var soopFollowingSyncContainer = document.getElementById('soop-following-sync-container');
-var soopFollowingApiListDiv    = document.getElementById('soop-following-api-list');
-var labelChannelId             = document.getElementById('label-channel-id');
-var chkAutoSync            = document.getElementById('chk-auto-sync');
-var numLimitSeconds        = document.getElementById('num-limit-seconds');
-var selProfileDisplay      = document.getElementById('sel-profile-display');
+// ── 팝업 시작 ──
+// popup.html이 직접 읽는 유일한 파일이다. 나머지 파일은 여기서부터 가져다 쓴다.
+// 탭 전환, 대시보드 열기, 전체 다시 그리기를 맡는다.
+//
+// 전체 다시 그리기는 여기가 가진다. 각 화면은 이 함수를 초기화 때 넘겨받아 부른다.
+// 화면이 이 파일을 직접 가져다 쓰면 서로를 부르는 고리가 생기기 때문이다.
 
-// ── 토스트 알림 ──
-var toastTimer = null;
-function showToast(message, type) {
-  const toast = document.getElementById('toast');
-  if (!toast) return;
-  if (toastTimer) clearTimeout(toastTimer);
-  toast.textContent = message;
-  toast.className = 'show ' + (type === 'error' ? 'error' : 'success');
-  toastTimer = setTimeout(() => { toast.className = ''; }, 2500);
+import { getViewListAndSettings, getFavoriteTree } from './storage.js';
+import { collectAllChannelIds } from './favorite-model.js';
+import { renderWatchlist, initWatchlistEvents } from './watchlist.js';
+import { renderFavoriteTree, initFavoriteTree } from './favorite-tree.js';
+import { initFollowingEvents, initSoopFollowingEvents } from './following.js';
+import { renderSettings, initSettingsEvents } from './settings.js';
+import { renderSavedLists, initSavedListEvents } from './saved-lists.js';
+import { findDashboardTab, notifyDashboard } from './dashboard-sync.js';
+
+const tabButtons       = document.querySelectorAll('.tab-btn');
+const tabContents      = document.querySelectorAll('.tab-content');
+const btnOpenDashboard = document.getElementById('btn-open-dashboard');
+
+// ── 저장소를 읽어 전체 화면 다시 그리기 ──
+function refreshAll() {
+  getViewListAndSettings((currentList, settings) => {
+    renderSettings(settings);
+
+    getFavoriteTree((tree) => {
+      const allFavIds = collectAllChannelIds(tree);
+      const favListForWatchlist = [...allFavIds].map(id => ({ channelId: id }));
+      renderWatchlist(currentList, favListForWatchlist);
+      renderFavoriteTree(tree, currentList);
+      renderSavedLists();
+    });
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   initTabEvent();
   initFavoriteKindEvents();
   initPlatformTabEvents();
-  loadAndRenderData();
+  refreshAll();
   initButtonEvents();
 });
 
@@ -87,11 +86,13 @@ function initPlatformTabEvents() {
 
 // ── 버튼 이벤트 바인딩 ──
 function initButtonEvents() {
-  initWatchlistEvents();
-  initFollowingEvents();
-  initSoopFollowingEvents();
+  const deps = { refreshAll };
+  initWatchlistEvents(deps);
+  initFavoriteTree(deps);
+  initFollowingEvents(deps);
+  initSoopFollowingEvents(deps);
   initSettingsEvents();
-  initSavedListEvents();
+  initSavedListEvents(deps);
 
   if (btnOpenDashboard) {
     btnOpenDashboard.addEventListener('click', () => {

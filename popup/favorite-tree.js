@@ -1,60 +1,21 @@
-// ── 폴더 ID 생성 ──
-function generateFolderId() {
-  return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
-}
+// ── 즐겨찾기 화면 ──
+// 폴더 트리를 그리고 드래그앤드롭으로 정리한다. 트리 계산은 즐겨찾기 트리 계산 파일이 한다.
 
-// ── 트리에서 모든 channelId 수집 ──
-function collectAllChannelIds(node) {
-  const ids = new Set((node.items || []).map(i => i.channelId));
-  (node.folders || []).forEach(f => collectAllChannelIds(f).forEach(id => ids.add(id)));
-  return ids;
-}
+import {
+  generateFolderId, collectAllChannelIds, findFolderNode, findParentOfFolder,
+  removeItemFromTree, extractFolderFromTree, removeFolderFromTree
+} from './favorite-model.js';
+import { saveFavoriteTree, addToCurrentView } from './storage.js';
+import { showToast, setMiniButtonStyle } from './ui.js';
+import { renderWatchlist } from './watchlist.js';
 
-// ── ID로 폴더 노드 탐색 ──
-function findFolderNode(node, id) {
-  if (node.id === id) return node;
-  for (const f of (node.folders || [])) {
-    const found = findFolderNode(f, id);
-    if (found) return found;
-  }
-  return null;
-}
+const favoriteMasterListDiv = document.getElementById('favorite-master-list');
 
-// ── 폴더의 부모 노드 탐색 ──
-function findParentOfFolder(node, folderId) {
-  for (const f of (node.folders || [])) {
-    if (f.id === folderId) return node;
-    const found = findParentOfFolder(f, folderId);
-    if (found) return found;
-  }
-  return null;
-}
+// 시작 부분이 넘겨주는 전체 다시 그리기
+let refreshAll = () => {};
 
-// ── 트리에서 항목 제거 ──
-function removeItemFromTree(node, channelId) {
-  node.items = (node.items || []).filter(i => i.channelId !== channelId);
-  (node.folders || []).forEach(f => removeItemFromTree(f, channelId));
-}
-
-// ── 트리에서 폴더 채취 (제거 후 반환) ──
-function extractFolderFromTree(node, folderId) {
-  const idx = (node.folders || []).findIndex(f => f.id === folderId);
-  if (idx !== -1) return node.folders.splice(idx, 1)[0];
-  for (const f of (node.folders || [])) {
-    const found = extractFolderFromTree(f, folderId);
-    if (found) return found;
-  }
-  return null;
-}
-
-// ── 트리에서 폴더 제거 (하위 포함 일괄 삭제) ──
-function removeFolderFromTree(node, folderId) {
-  const idx = (node.folders || []).findIndex(f => f.id === folderId);
-  if (idx !== -1) { node.folders.splice(idx, 1); return true; }
-  for (const f of (node.folders || [])) {
-    if (removeFolderFromTree(f, folderId)) return true;
-  }
-  return false;
+export function initFavoriteTree(deps) {
+  refreshAll = deps.refreshAll;
 }
 
 // ── 드래그 상태 ──
@@ -110,7 +71,7 @@ function startFolderRename(nameEl, folder, tree) {
 }
 
 // ── 항목 행 생성 ──
-function createFavoriteItemRow(item, folderId, depth, tree, container, currentList) {
+function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
   const row = document.createElement('div');
   row.style.display = 'flex';
   row.style.alignItems = 'center';
@@ -158,7 +119,7 @@ function createFavoriteItemRow(item, folderId, depth, tree, container, currentLi
     const toIdx = folder.items.findIndex(i => i.channelId === item.channelId);
     folder.items.splice(pos === 'before' ? toIdx : toIdx + 1, 0, moved);
     dragState = null;
-    saveAndRefreshFavorites(tree, container, currentList);
+    saveAndRefreshFavorites(tree, currentList);
   });
 
   const left = document.createElement('div');
@@ -207,7 +168,17 @@ function createFavoriteItemRow(item, folderId, depth, tree, container, currentLi
   btnCopy.disabled = inCurrent;
   btnCopy.style.padding = '2px 6px';
   if (!inCurrent) {
-    btnCopy.addEventListener('click', () => copyToCurrentView(item));
+    btnCopy.addEventListener('click', () => {
+      const channel = { channelId: item.channelId, name: item.name, platform: item.platform || 'chzzk' };
+      addToCurrentView(channel, s => s.channelId === item.channelId, (added) => {
+        if (!added) {
+          showToast('이미 현재 시청 목록에 올라와 있습니다.', 'error');
+          return;
+        }
+        refreshAll();
+        showToast('시청 목록으로 안전하게 복사되었습니다.', 'success');
+      });
+    });
   }
 
   const btnDel = document.createElement('button');
@@ -216,7 +187,7 @@ function createFavoriteItemRow(item, folderId, depth, tree, container, currentLi
   btnDel.style.padding = '2px 6px';
   btnDel.addEventListener('click', () => {
     removeItemFromTree(tree, item.channelId);
-    saveAndRefreshFavorites(tree, container, currentList);
+    saveAndRefreshFavorites(tree, currentList);
   });
 
   btnGroup.appendChild(btnCopy);
@@ -300,7 +271,7 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
         if (!target.items) target.items = [];
         target.items.push({ channelId: dragState.channelId, name: dragState.name, platform: dragState.platform });
         dragState = null;
-        saveAndRefreshFavorites(tree, container, currentList);
+        saveAndRefreshFavorites(tree, currentList);
 
       } else if (dragState.type === 'folder' && dragState.folderId !== folder.id) {
         // 폴더 재정렬
@@ -315,7 +286,7 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
         if (toIdx === -1) { parent.folders.push(moved); }
         else { parent.folders.splice(pos === 'before' ? toIdx : toIdx + 1, 0, moved); }
         dragState = null;
-        saveAndRefreshFavorites(tree, container, currentList);
+        saveAndRefreshFavorites(tree, currentList);
       }
     });
 
@@ -326,7 +297,7 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
     arrow.addEventListener('click', (e) => {
       e.stopPropagation();
       folder.collapsed = !folder.collapsed;
-      saveAndRefreshFavorites(tree, container, currentList);
+      saveAndRefreshFavorites(tree, currentList);
     });
 
     // 폴더명 (3번 클릭 시 이름 변경)
@@ -366,7 +337,7 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
       if (!parent) return;
       if (!parent.folders) parent.folders = [];
       parent.folders.push({ id: generateFolderId(), name: '새 폴더', items: [], folders: [], collapsed: false });
-      saveAndRefreshFavorites(tree, container, currentList);
+      saveAndRefreshFavorites(tree, currentList);
     });
 
     const btnDel = document.createElement('button');
@@ -381,7 +352,7 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
       const hasContent = (folder.items || []).length > 0 || (folder.folders || []).length > 0;
       if (hasContent && !confirm(`"${folder.name}" 폴더 안의 모든 항목이 함께 삭제됩니다.\n계속하시겠습니까?`)) return;
       removeFolderFromTree(tree, folder.id);
-      saveAndRefreshFavorites(tree, container, currentList);
+      saveAndRefreshFavorites(tree, currentList);
     });
 
     header.appendChild(arrow);
@@ -394,7 +365,7 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
 
   // 항목 렌더링
   (folder.items || []).forEach(item => {
-    container.appendChild(createFavoriteItemRow(item, folder.id, depth, tree, container, currentList));
+    container.appendChild(createFavoriteItemRow(item, folder.id, depth, tree, currentList));
   });
 
   // 하위 폴더 렌더링 (재귀)
@@ -427,7 +398,7 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
       if (!tree.items) tree.items = [];
       tree.items.push({ channelId: dragState.channelId, name: dragState.name, platform: dragState.platform });
       dragState = null;
-      saveAndRefreshFavorites(tree, container, currentList);
+      saveAndRefreshFavorites(tree, currentList);
     });
 
     const btnAdd = document.createElement('button');
@@ -439,7 +410,7 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
     btnAdd.addEventListener('click', () => {
       if (!tree.folders) tree.folders = [];
       tree.folders.push({ id: generateFolderId(), name: '새 폴더', items: [], folders: [], collapsed: false });
-      saveAndRefreshFavorites(tree, container, currentList);
+      saveAndRefreshFavorites(tree, currentList);
     });
     addRow.appendChild(btnAdd);
     container.appendChild(addRow);
@@ -447,7 +418,8 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
 }
 
 // ── 즐겨찾기 트리 렌더링 (진입점) ──
-function renderFavoriteTree(container, tree, currentList) {
+export function renderFavoriteTree(tree, currentList) {
+  const container = favoriteMasterListDiv;
   if (!container) return;
   container.innerHTML = '';
   renderFolderNode(container, tree, 0, tree, currentList, true);
@@ -456,10 +428,11 @@ function renderFavoriteTree(container, tree, currentList) {
 // ── 즐겨찾기를 바꾼 뒤 저장하고 양쪽 목록을 다시 그리기 ──
 // 즐겨찾기 목록만 다시 그리면, 왼쪽 시청 목록의 별 표시가 옛 상태에 머문다.
 // 즐겨찾기에서 지운 채널이 시청 목록에서는 계속 등록된 것처럼 보이던 문제다.
-function saveAndRefreshFavorites(tree, container, currentList) {
+// 전체 다시 그리기를 쓰지 않는 까닭은, 그러면 펼쳐 둔 저장 목록까지 다시 그려져 접히기 때문이다.
+function saveAndRefreshFavorites(tree, currentList) {
   saveFavoriteTree(tree, () => {
-    renderFavoriteTree(container, tree, currentList);
+    renderFavoriteTree(tree, currentList);
     const favIds = [...collectAllChannelIds(tree)].map(id => ({ channelId: id }));
-    renderWatchlist(currentViewListDiv, currentList, favIds);
+    renderWatchlist(currentList, favIds);
   });
 }

@@ -1,14 +1,18 @@
-// ── 공통 버튼 스타일 ──
-function setMiniButtonStyle(btn, bgColor) {
-  btn.style.backgroundColor = bgColor;
-  btn.style.color = 'white';
-  btn.style.border = 'none';
-  btn.style.padding = '3px 8px';
-  btn.style.fontSize = '11px';
-  btn.style.borderRadius = '3px';
-  btn.style.cursor = 'pointer';
-  btn.style.width = 'auto';
-}
+// ── 시청 목록 화면 ──
+// 왼쪽 시청 목록과 채널 추가 화면의 직접 추가를 다룬다.
+
+import { addToFavoriteRoot, addToCurrentView, removeFromCurrentView } from './storage.js';
+import { showToast, setMiniButtonStyle } from './ui.js';
+
+const currentViewListDiv = document.getElementById('current-view-list');
+const bufferNoticeEl     = document.getElementById('buffer-notice');
+const inputChannelId     = document.getElementById('input-channel-id');
+const inputStreamerName  = document.getElementById('input-streamer-name');
+const btnAddManual       = document.getElementById('btn-add-manual');
+const labelChannelId     = document.getElementById('label-channel-id');
+
+// 시작 부분이 넘겨주는 전체 다시 그리기
+let refreshAll = () => {};
 
 // ── 시청 목록 렌더링 ──
 // 모든 채널이 동등하고 화면상의 자리는 대시보드가 기억한다. 그래서 이 목록에는
@@ -18,7 +22,8 @@ function setMiniButtonStyle(btn, bgColor) {
 // 이 수부터 안내를 보여준다.
 const BUFFER_WARN_COUNT = 6;
 
-function renderWatchlist(container, list, favoriteList) {
+export function renderWatchlist(list, favoriteList) {
+  const container = currentViewListDiv;
   if (!container) return;
   container.innerHTML = '';
 
@@ -111,7 +116,12 @@ function buildStreamerItem(streamer, index, list, favoriteList) {
   if (!inFav) {
     btnFav.addEventListener('click', (e) => {
       e.stopPropagation();
-      addToFavorite(streamer);
+      const item = { channelId: streamer.channelId, name: streamer.name, platform: streamer.platform || 'chzzk' };
+      addToFavoriteRoot(item, (added) => {
+        if (!added) return;
+        showToast(`${streamer.name}을(를) 즐겨찾기에 추가했습니다.`, 'success');
+        refreshAll();
+      });
     });
   }
   actionGroup.appendChild(btnFav);
@@ -120,7 +130,7 @@ function buildStreamerItem(streamer, index, list, favoriteList) {
   const btnDel = document.createElement('button');
   btnDel.textContent = 'X';
   setMiniButtonStyle(btnDel, '#dc3545');
-  btnDel.addEventListener('click', () => deleteStreamer('current', index));
+  btnDel.addEventListener('click', () => removeFromCurrentView(index, refreshAll));
   actionGroup.appendChild(btnDel);
 
   itemDiv.appendChild(actionGroup);
@@ -128,7 +138,8 @@ function buildStreamerItem(streamer, index, list, favoriteList) {
 }
 
 // ── 수동 스트리머 추가 이벤트 ──
-function initWatchlistEvents() {
+export function initWatchlistEvents(deps) {
+  refreshAll = deps.refreshAll;
   if (!btnAddManual) return;
 
   // 플랫폼 선택 시 채널 ID 라벨/플레이스홀더 변경 + 팔로잉 섹션 토글
@@ -185,19 +196,16 @@ function initWatchlistEvents() {
       }
     }
 
-    chrome.storage.local.get(['currentViewList'], (result) => {
-      const currentList = result.currentViewList || [];
-      if (currentList.some(s => s.channelId === channelId && s.platform === platform)) {
+    const isSame = s => s.channelId === channelId && s.platform === platform;
+    addToCurrentView({ channelId, name, platform }, isSame, (added) => {
+      if (!added) {
         showToast('이미 현재 시청 목록에 등록되어 있는 스트리머입니다.', 'error');
         return;
       }
-      currentList.push({ channelId, name, platform });
-      chrome.storage.local.set({ currentViewList: currentList }, () => {
-        showToast(`${name} 스트리머가 시청 목록에 추가되었습니다.`, 'success');
-        if (inputChannelId) inputChannelId.value = '';
-        if (inputStreamerName) inputStreamerName.value = '';
-        loadAndRenderData();
-      });
+      showToast(`${name} 스트리머가 시청 목록에 추가되었습니다.`, 'success');
+      if (inputChannelId) inputChannelId.value = '';
+      if (inputStreamerName) inputStreamerName.value = '';
+      refreshAll();
     });
   });
 }
