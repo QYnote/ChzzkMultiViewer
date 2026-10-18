@@ -23,7 +23,7 @@ function platformFromShareLabel(label) {
 }
 
 // ── 목록 한 벌 → 글 ──
-function buildShareText(channels) {
+export function buildShareText(channels) {
   return (channels || []).map((ch) => {
     const label = SHARE_PLATFORM_LABEL[ch.platform] || SHARE_PLATFORM_LABEL.chzzk;
     return [label, ch.channelId, ch.name].join(SHARE_FIELD_SEP);
@@ -33,7 +33,7 @@ function buildShareText(channels) {
 // ── 글 → 목록 한 벌 ──
 // { channels, skipped }를 준다. 읽을 수 있는 것만 담고, 건너뛴 줄 수를 알려 준다.
 // 한 채널도 못 읽었으면 우리 글이 아니라고 보며, 그 판단은 부르는 쪽이 한다.
-function parseShareText(text) {
+export function parseShareText(text) {
   const lines = String(text || '')
     .split(/\r?\n/)
     .map(line => line.trim())

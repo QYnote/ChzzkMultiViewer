@@ -2,18 +2,28 @@
 // 오른쪽 `저장 목록` 화면을 그리고, 목록 저장(왼쪽 위)과 받은 글 불러오기(채널 추가 화면)를 다룬다.
 // 화면 요소를 스스로 찾아 쓰므로 다른 파일의 변수에 기대지 않는다.
 
-var savedListContainer = document.getElementById('saved-list-container');
-var savedListFormArea  = document.getElementById('saved-list-form');
-var btnSaveCurrentList = document.getElementById('btn-save-current-list');
-var inputImportText    = document.getElementById('input-import-text');
-var btnImportConfirm   = document.getElementById('btn-import-confirm');
+import {
+  getSavedLists, saveCurrentViewAsList, deleteSavedList, renameSavedList, replaceCurrentView
+} from './list-store.js';
+import { buildShareText, parseShareText } from './list-format.js';
+import { getCurrentViewList } from './storage.js';
+import { showToast, setMiniButtonStyle } from './ui.js';
+
+const savedListContainer = document.getElementById('saved-list-container');
+const savedListFormArea  = document.getElementById('saved-list-form');
+const btnSaveCurrentList = document.getElementById('btn-save-current-list');
+const inputImportText    = document.getElementById('input-import-text');
+const btnImportConfirm   = document.getElementById('btn-import-confirm');
 
 // 방금 붙여넣기로 불러온 목록의 이름. 이어서 저장할 때 기본값으로 채워 준다.
 // 받은 사람이 이름을 다시 타이핑하지 않아도 되게 하기 위해서다.
-var lastLoadedListName = '';
+let lastLoadedListName = '';
+
+// 시작 부분이 넘겨주는 전체 다시 그리기
+let refreshAll = () => {};
 
 // ── 목록 그리기 ──
-function renderSavedLists() {
+export function renderSavedLists() {
   if (!savedListContainer) return;
   getSavedLists((lists) => {
     savedListContainer.innerHTML = '';
@@ -170,7 +180,7 @@ function loadSavedList(list) {
 
   replaceCurrentView(list.channels, () => {
     lastLoadedListName = list.name;
-    loadAndRenderData();
+    refreshAll();
     showToast(`"${list.name}"을(를) 불러왔습니다.`, 'success');
   });
 }
@@ -198,8 +208,7 @@ function openSavedListForm(build) {
 }
 
 function openSaveCurrentForm() {
-  chrome.storage.local.get(['currentViewList'], (result) => {
-    const currentList = result.currentViewList || [];
+  getCurrentViewList((currentList) => {
     if (currentList.length === 0) {
       showToast('시청 목록이 비어 있어 저장할 것이 없습니다.', 'error');
       return;
@@ -278,13 +287,14 @@ function importFromText() {
     // 미리 채워지지 않도록 비운다.
     lastLoadedListName = '';
     inputImportText.value = '';
-    loadAndRenderData();
+    refreshAll();
     showToast(`${parsed.channels.length}개를 불러왔습니다.`, 'success');
   });
 }
 
 // ── 이벤트 연결 ──
-function initSavedListEvents() {
+export function initSavedListEvents(deps) {
+  refreshAll = deps.refreshAll;
   if (btnSaveCurrentList) btnSaveCurrentList.addEventListener('click', openSaveCurrentForm);
   if (btnImportConfirm)   btnImportConfirm.addEventListener('click', importFromText);
 }
