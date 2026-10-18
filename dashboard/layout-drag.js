@@ -5,11 +5,19 @@
 // 끌기가 시작되면 모든 방송 화면의 마우스 입력을 잠시 꺼서, 다른 칸 위를 지나가도
 // 놓을 자리 표시가 끊기지 않게 한다.
 
+import { stageEl } from './dom.js';
+import { getCellBox } from './cell-boxes.js';
+import {
+  LAYOUT_MIN_PX, computeLayoutRects, swapLayoutChannels, moveLayoutChannel
+} from './layout-tree.js';
+import { getLayoutTree, commitLayout, getStageRect } from './layout-view.js';
+
 const DROP_EDGE_RATIO = 0.25;   // 칸 가장자리로 볼 범위 (나머지 가운데는 자리 교환)
 const DRAG_START_PX   = 5;      // 이만큼 움직여야 끌기로 본다
 
 // ── 마우스 위치로 놓을 자리 정하기 ──
 function findDropTarget(clientX, clientY, sourceId) {
+  const layoutTree = getLayoutTree();
   if (!layoutTree) return null;
 
   const stageBox = stageEl.getBoundingClientRect();
@@ -18,7 +26,7 @@ function findDropTarget(clientX, clientY, sourceId) {
 
   const { cells } = computeLayoutRects(layoutTree, getStageRect());
   const cell = cells.find(c => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
-  if (!cell || cell.channelId === sourceId) return null;
+  if (!cell || cell.key === sourceId) return null;
 
   // 네 변까지의 거리를 비율로 재서 가장 가까운 변을 고른다.
   // 모서리에서는 더 가까운 쪽이 이긴다.
@@ -71,7 +79,7 @@ function updateDropIndicator(indicator, drop) {
 }
 
 // ── 끌기 시작 ──
-function startCellDrag(e, sourceId) {
+export function startCellDrag(e, sourceId) {
   if (e.button !== 0) return;
   e.preventDefault();
   e.stopPropagation();
@@ -90,7 +98,7 @@ function startCellDrag(e, sourceId) {
     document.querySelectorAll('iframe').forEach(f => f.style.pointerEvents = 'none');
     document.body.style.userSelect = 'none';
     document.body.style.cursor = 'grabbing';
-    channelBoxes.get(sourceId)?.classList.add('is-dragging');
+    getCellBox(sourceId)?.classList.add('is-dragging');
 
     indicator = document.createElement('div');
     indicator.className = 'drop-indicator';
@@ -99,7 +107,7 @@ function startCellDrag(e, sourceId) {
 
     ghost = document.createElement('div');
     ghost.className = 'drag-ghost';
-    ghost.textContent = channelBoxes.get(sourceId)?.dataset.name || '';
+    ghost.textContent = getCellBox(sourceId)?.dataset.name || '';
     document.body.appendChild(ghost);
   }
 
@@ -124,7 +132,7 @@ function startCellDrag(e, sourceId) {
 
     indicator?.remove();
     ghost?.remove();
-    channelBoxes.get(sourceId)?.classList.remove('is-dragging');
+    getCellBox(sourceId)?.classList.remove('is-dragging');
     document.querySelectorAll('iframe').forEach(f => f.style.pointerEvents = '');
     document.body.style.userSelect = '';
     document.body.style.cursor = '';
@@ -137,12 +145,10 @@ function startCellDrag(e, sourceId) {
     if (!applied) return;
 
     // 트리만 고치고 방송 화면 상자는 새 좌표로 옮겨질 뿐이라 영상이 끊기지 않는다
-    layoutTree = target.side === 'center'
-      ? swapLayoutChannels(layoutTree, sourceId, target.cell.channelId)
-      : moveLayoutChannel(layoutTree, sourceId, target.cell.channelId, target.side);
-
-    applyLayout();
-    saveLayoutTree();
+    const layoutTree = getLayoutTree();
+    commitLayout(target.side === 'center'
+      ? swapLayoutChannels(layoutTree, sourceId, target.cell.key)
+      : moveLayoutChannel(layoutTree, sourceId, target.cell.key, target.side));
   }
 
   function onKeyDown(ke) {

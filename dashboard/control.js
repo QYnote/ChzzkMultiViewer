@@ -1,16 +1,28 @@
+// ── 자동 동기화 · 채널 표시 방식 ──
+// 자동 동기화 설정과 무신호 확인 주기의 주인이다. 딜레이 소식을 받아 다시 읽을지도 여기서 판정한다.
+
+import { stageEl, syncBadge } from './dom.js';
+import { forEachChannelBox } from './cell-boxes.js';
+import { buildIframeSrc } from './frame.js';
+
+const SYNC_COOLDOWN = 15000;             // 같은 칸을 연달아 새로고침하지 않는 간격
+
+let autoSyncSettings = { isAutoSync: true, limitSeconds: 10 };
+let noSignalTimer    = null;
+
 // ── 자동 동기화 ──
 // 영상 신호가 한동안 없으면 그 칸만 다시 읽어들인다.
-function applyAutoSync(settings) {
+export function applyAutoSync(settings) {
   autoSyncSettings = settings;
   if (noSignalTimer) { clearInterval(noSignalTimer); noSignalTimer = null; }
 
   if (settings.isAutoSync && settings.limitSeconds > 0) {
     syncBadge.classList.add('active');
     syncBadge.textContent = `↺ 자동동기화 (${settings.limitSeconds}s 초과 시)`;
-    channelBoxes.forEach(box => { box._lastLatencyTime = Date.now(); });
+    forEachChannelBox(box => { box._lastLatencyTime = Date.now(); });
 
     noSignalTimer = setInterval(() => {
-      channelBoxes.forEach(box => {
+      forEachChannelBox(box => {
         const iframe = box._iframe;
         if (!iframe || !iframe.getAttribute('src') || box._isOffline || !box._lastLatencyTime) return;
         // 광고 중에는 영상 신호가 끊긴 것으로 보지 않는다
@@ -28,8 +40,25 @@ function applyAutoSync(settings) {
   }
 }
 
+// ── 딜레이 소식 처리 ──
+// 칸에 딜레이를 보여 주고, 허용 지연 시간을 넘으면 그 칸만 다시 읽는다.
+export function handleLatencyReport(box, sec) {
+  const label = box.querySelector('.cell-latency-label');
+  if (label) label.textContent = `딜레이 ${sec.toFixed(1)}s`;
+  box._lastLatencyTime = Date.now();
+
+  const now = Date.now();
+  if (!box._isOffline && !box._iframe?._isAd && autoSyncSettings.isAutoSync
+      && sec >= autoSyncSettings.limitSeconds
+      && box._iframe?.getAttribute('src')
+      && (!box._lastSyncTime || now - box._lastSyncTime > SYNC_COOLDOWN)) {
+    box._iframe.src = buildIframeSrc(box._iframe);
+    box._lastSyncTime = now;
+  }
+}
+
 // ── 채널 표시 방식 적용 ──
-function applyProfileDisplay(settings) {
+export function applyProfileDisplay(settings) {
   if (!stageEl) return;
   // 이전 버전 저장값 마이그레이션
   let display = settings.profileDisplay || 'hover-name';

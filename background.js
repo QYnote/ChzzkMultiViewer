@@ -1,4 +1,4 @@
-importScripts('platforms/chzzk.js', 'platforms/soop.js', 'platforms/index.js');
+import { getPlatform } from './platforms/index.js';
 
 // 서비스 워커 가동 시 SameSite 쿠키 제한을 무력화하는 브라우저 네트워크 규칙 강제 바인딩
 chrome.runtime.onInstalled.addListener(() => {
@@ -11,6 +11,13 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.runtime.onStartup.addListener(() => {
   setupNetworkCookieRules();
   allowChzzkFramingInDashboard();
+  injectSessionCookies();
+});
+
+// 사이트 접근 권한이 새로 생기면(팝업의 허용 버튼 등) 로그인 쿠키 규칙을 다시 만든다.
+// 권한이 없던 동안에는 쿠키를 읽지 못해 규칙을 만들지 못했으므로, 이대로면 브라우저를
+// 다시 켜거나 쿠키가 바뀔 때까지 방송 화면이 로그인 안 된 상태로 뜬다.
+chrome.permissions.onAdded.addListener(() => {
   injectSessionCookies();
 });
 

@@ -1,5 +1,11 @@
+// ── 저장소 ──
+// 시청 목록 · 즐겨찾기 · 설정을 읽고 쓴다. 화면은 건드리지 않는다.
+// 알림을 띄우고 화면을 다시 그리는 일은 부른 쪽이 한다.
+
+import { collectAllChannelIds } from './favorite-model.js';
+
 // ── 즐겨찾기 트리 로드 (구 favoriteMasterList에서 자동 마이그레이션) ──
-function getFavoriteTree(callback) {
+export function getFavoriteTree(callback) {
   chrome.storage.local.get(['favoriteTree', 'favoriteMasterList'], (result) => {
     if (result.favoriteTree) {
       callback(result.favoriteTree);
@@ -12,12 +18,47 @@ function getFavoriteTree(callback) {
 }
 
 // ── 즐겨찾기 트리 저장 ──
-function saveFavoriteTree(tree, callback) {
+export function saveFavoriteTree(tree, callback) {
   chrome.storage.local.set({ favoriteTree: tree }, callback || (() => {}));
 }
 
-// ── 스토리지 로드 및 전체 화면 렌더링 ──
-function loadAndRenderData() {
+// ── 즐겨찾기 맨 위 폴더에 채널 하나 더하기 ──
+// 트리 어디에든 이미 있으면 더하지 않는다. callback에는 더했는지를 준다.
+export function addToFavoriteRoot(item, callback) {
+  getFavoriteTree((tree) => {
+    if (collectAllChannelIds(tree).has(item.channelId)) { callback(false); return; }
+    tree.items.push(item);
+    saveFavoriteTree(tree, () => callback(true));
+  });
+}
+
+// ── 시청 목록 읽기 ──
+export function getCurrentViewList(callback) {
+  chrome.storage.local.get(['currentViewList'], (result) => {
+    callback(result.currentViewList || []);
+  });
+}
+
+// ── 시청 목록에 채널 하나 더하기 ──
+// 이미 있다고 볼 기준이 부르는 곳마다 달라서 함께 받는다. callback에는 더했는지를 준다.
+export function addToCurrentView(channel, isSame, callback) {
+  getCurrentViewList((list) => {
+    if (list.some(isSame)) { callback(false); return; }
+    list.push(channel);
+    chrome.storage.local.set({ currentViewList: list }, () => callback(true));
+  });
+}
+
+// ── 시청 목록에서 하나 빼기 ──
+export function removeFromCurrentView(index, callback) {
+  getCurrentViewList((list) => {
+    list.splice(index, 1);
+    chrome.storage.local.set({ currentViewList: list }, () => callback());
+  });
+}
+
+// ── 시청 목록과 설정 읽기 ──
+export function getViewListAndSettings(callback) {
   chrome.storage.local.get(['currentViewList', 'systemSettings'], (result) => {
     const currentList = result.currentViewList || [];
 
@@ -26,56 +67,12 @@ function loadAndRenderData() {
     if (settings.profileDisplay === 'always') settings.profileDisplay = 'always-profile';
     if (settings.profileDisplay === 'hover')  settings.profileDisplay = 'hover-profile';
     if (settings.profileDisplay === 'none')   settings.profileDisplay = 'hover-name';
-    if (chkAutoSync) chkAutoSync.checked = settings.isAutoSync;
-    if (numLimitSeconds) numLimitSeconds.value = settings.limitSeconds;
-    if (selProfileDisplay) selProfileDisplay.value = settings.profileDisplay || 'hover-name';
 
-    getFavoriteTree((tree) => {
-      const allFavIds = collectAllChannelIds(tree);
-      const favListForWatchlist = [...allFavIds].map(id => ({ channelId: id }));
-      renderWatchlist(currentViewListDiv, currentList, favListForWatchlist);
-      renderFavoriteTree(favoriteMasterListDiv, tree, currentList);
-      renderSavedLists();
-    });
+    callback(currentList, settings);
   });
 }
 
-// ── 스트리머 삭제 ──
-function deleteStreamer(type, index) {
-  if (type !== 'current') return;
-  chrome.storage.local.get(['currentViewList'], (result) => {
-    const list = result.currentViewList || [];
-    list.splice(index, 1);
-    chrome.storage.local.set({ currentViewList: list }, () => loadAndRenderData());
-  });
-}
-
-
-// ── 시청목록 → 즐겨찾기 추가 (Root에 추가) ──
-function addToFavorite(streamer) {
-  getFavoriteTree((tree) => {
-    const allIds = collectAllChannelIds(tree);
-    if (allIds.has(streamer.channelId)) return;
-    tree.items.push({ channelId: streamer.channelId, name: streamer.name, platform: streamer.platform || 'chzzk' });
-    saveFavoriteTree(tree, () => {
-      showToast(`${streamer.name}을(를) 즐겨찾기에 추가했습니다.`, 'success');
-      loadAndRenderData();
-    });
-  });
-}
-
-// ── 즐겨찾기 → 시청목록 복사 ──
-function copyToCurrentView(streamer) {
-  chrome.storage.local.get(['currentViewList'], (result) => {
-    const currentList = result.currentViewList || [];
-    if (currentList.some(s => s.channelId === streamer.channelId)) {
-      showToast('이미 현재 시청 목록에 올라와 있습니다.', 'error');
-      return;
-    }
-    currentList.push({ channelId: streamer.channelId, name: streamer.name, platform: streamer.platform || 'chzzk' });
-    chrome.storage.local.set({ currentViewList: currentList }, () => {
-      loadAndRenderData();
-      showToast('시청 목록으로 안전하게 복사되었습니다.', 'success');
-    });
-  });
+// ── 설정 저장 ──
+export function saveSettings(systemSettings) {
+  chrome.storage.local.set({ systemSettings });
 }

@@ -1,17 +1,23 @@
-// ── 방송 화면 만들기 ──
-function buildIframeSrc(iframe) {
-  return getPlatform(iframe.dataset.platform).buildStreamUrl(iframe.dataset.channelId);
-}
+// ── 칸 불러오기 ──
+// 시청 목록을 읽어 방송 칸을 만들고 닫는다. 생방송 여부를 확인한다.
+// 불러온 채널 목록과 생방송 확인 주기의 주인이다.
 
-function createIframe(channelId, platform) {
-  const iframe = document.createElement('iframe');
-  iframe.dataset.channelId = channelId;
-  iframe.dataset.platform = platform || 'chzzk';
-  iframe.src = buildIframeSrc(iframe);
-  iframe.setAttribute('allowfullscreen', '');
-  iframe.setAttribute('allow', 'autoplay; encrypted-media');
-  return iframe;
-}
+import { stageEl, emptyNotice, streamerCountEl } from './dom.js';
+import {
+  setChannelBox, getChannelBox, deleteChannelBox, forEachChannelBox
+} from './cell-boxes.js';
+import { buildIframeSrc, createIframe } from './frame.js';
+import { createInitNotice, createOfflineNotice } from './notices.js';
+import { createCellOverlay } from './panel.js';
+import { syncLayoutWithList, removeLayoutChannel, hasSameLayoutChannels } from './layout-tree.js';
+import {
+  getLayoutTree, commitLayout, resetLayoutView, readLayoutTree, getStageRect
+} from './layout-view.js';
+import { updateAddEmptyButton } from './empty-cell.js';
+import { applyAutoSync, applyProfileDisplay } from './control.js';
+
+let liveStatusTimer = null;
+let loadedViewList  = [];   // 지금 대시보드에 불러온 채널 ID들
 
 // ── 생방송 여부 조회 ──
 function checkLiveStatus(channelId, platform, callback) {
@@ -51,45 +57,6 @@ function createCellProfileImg(imageUrl, box) {
   return img;
 }
 
-// ── 초기화 진행중 안내 ──
-function createInitNotice() {
-  const notice = document.createElement('div');
-  notice.className = 'init-notice';
-  notice.textContent = '초기화 진행중입니다';
-  // 와이드 전환 완료 신호가 오지 않는 경우를 대비한 안전장치 (최대 1분 시도 + 여유시간)
-  setTimeout(() => notice.remove(), 65000);
-  return notice;
-}
-
-// ── 수동 최대화 필요 안내 ──
-function createManualWideNotice(onRefresh) {
-  const notice = document.createElement('div');
-  notice.className = 'manual-wide-notice';
-  notice.innerHTML = `
-    <span class="manual-wide-label">수동 최대화 필요</span>
-    <span class="manual-wide-hint">영상 위에서 T 키를 눌러 와이드 화면으로 전환 후 클릭하여 닫기</span>
-    <button class="btn-manual-refresh">↻ 새로고침</button>
-  `;
-  notice.querySelector('.btn-manual-refresh').addEventListener('click', (e) => {
-    e.stopPropagation();
-    onRefresh();
-    notice.remove();
-  });
-  notice.addEventListener('click', (e) => {
-    e.stopPropagation();
-    notice.remove();
-  });
-  return notice;
-}
-
-// ── 비방송 안내 ──
-function createOfflineNotice() {
-  const notice = document.createElement('div');
-  notice.className = 'offline-notice';
-  notice.textContent = '방송중이 아닙니다';
-  return notice;
-}
-
 function updateOfflineNotice(box, channelId, iframe) {
   checkLiveStatus(channelId, iframe?.dataset.platform, (openLive) => {
     const isOffline = openLive === false;
@@ -116,21 +83,30 @@ function updateOfflineNotice(box, channelId, iframe) {
 
 // ── 전체 채널의 방송 여부 재확인 (1분 주기) ──
 function refreshLiveStatusAll() {
-  channelBoxes.forEach((box, channelId) => {
+  forEachChannelBox((box, channelId) => {
     updateOfflineNotice(box, channelId, box._iframe);
   });
 }
 
+// ── 팝업이 알려 온 시청 목록 반영 ──
+// 배치는 채널마다 자기 자리를 가지므로 목록 순서가 바뀌어도 화면은 그대로다.
+// 들어 있는 채널이 같으면 다시 읽지 않는다. 다시 읽으면 방송만 끊긴다.
+export function reloadIfChannelsChanged(incoming) {
+  if (hasSameLayoutChannels(incoming, loadedViewList)) loadedViewList = incoming;
+  else loadDashboard();
+}
+
 // ── 대시보드 전체 로드 ──
-function loadDashboard() {
+export function loadDashboard() {
   if (liveStatusTimer) {
     clearInterval(liveStatusTimer);
     liveStatusTimer = null;
   }
 
   // 상자를 모두 버리고 새로 만든다. 방송이 다시 읽히므로 목록이 바뀔 때만 부른다.
-  channelBoxes.forEach(box => box.remove());
-  channelBoxes.clear();
+  const oldIds = [];
+  forEachChannelBox((box, channelId) => { box.remove(); oldIds.push(channelId); });
+  oldIds.forEach(deleteChannelBox);
 
   chrome.storage.local.get(['currentViewList', 'systemSettings'], (result) => {
     const list     = result.currentViewList || [];
@@ -144,21 +120,21 @@ function loadDashboard() {
     applyProfileDisplay(settings);
 
     if (list.length === 0) {
-      layoutTree = null;
-      stageEl.querySelectorAll('.layout-handle').forEach(el => el.remove());
+      updateAddEmptyButton();
+      resetLayoutView();
       return;
     }
 
     list.forEach(streamer => {
       const box = createChannelBox(streamer);
-      channelBoxes.set(streamer.channelId, box);
+      setChannelBox(streamer.channelId, box);
       stageEl.appendChild(box);
     });
+    updateAddEmptyButton();
 
     readLayoutTree((saved) => {
-      layoutTree = syncLayoutWithList(saved, loadedViewList, getStageRect());
-      applyLayout();
-      saveLayoutTree();
+      // 목록이 저장된 배치와 다르면 이 안에서 빈 칸이 모두 빠진다
+      commitLayout(syncLayoutWithList(saved, loadedViewList, getStageRect()));
     });
 
     liveStatusTimer = setInterval(refreshLiveStatusAll, 60000);
@@ -170,7 +146,7 @@ function loadDashboard() {
 function createChannelBox(streamer) {
   const box = document.createElement('div');
   box.className = 'cell-box';
-  // 자리가 정해지기 전까지는 감춰 둔다. 배치를 계산한 뒤 applyLayout이 펼친다.
+  // 자리가 정해지기 전까지는 감춰 둔다. 배치를 계산한 뒤 배치 반영이 펼친다.
   box.style.display = 'none';
   box.dataset.channelId = streamer.channelId;
   box.dataset.name = streamer.name;
@@ -212,25 +188,20 @@ function createChannelBox(streamer) {
 
 // ── 채널 하나 닫기 ──
 // 시청 목록에서 빼고, 그 칸이 있던 자리는 형제 칸이 흡수한다.
+// 채널 칸을 모두 닫아도 빈 칸이 남아 있으면 배치를 지우지 않는다.
 function removeChannelFromDashboard(channelId) {
   chrome.storage.local.get(['currentViewList'], (result) => {
     const list = (result.currentViewList || []).filter(s => s.channelId !== channelId);
     loadedViewList = list.map(s => s.channelId);
 
     chrome.storage.local.set({ currentViewList: list }, () => {
-      channelBoxes.get(channelId)?.remove();
-      channelBoxes.delete(channelId);
+      getChannelBox(channelId)?.remove();
+      deleteChannelBox(channelId);
       streamerCountEl.textContent = list.length;
 
-      layoutTree = removeLayoutChannel(layoutTree, channelId);
-      if (layoutTree) {
-        applyLayout();
-        saveLayoutTree();
-      } else {
-        stageEl.querySelectorAll('.layout-handle').forEach(el => el.remove());
-        chrome.storage.local.remove('dashboardLayoutTree');
-      }
-      emptyNotice.style.display = list.length === 0 ? 'flex' : 'none';
+      updateAddEmptyButton();
+
+      commitLayout(removeLayoutChannel(getLayoutTree(), channelId));
     });
   });
 }
