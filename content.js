@@ -6,6 +6,11 @@
   // 확장프로그램이 로드한 iframe에서만 동작
   if (!params.has('mv_ext')) return;
 
+  // ── 방송 페이지가 열렸다고 알리기 ──
+  // 대시보드는 이 알림이 정해진 시간 안에 오지 않는 칸을 막힌 칸으로 본다.
+  // 칸이 막히면 브라우저가 대신 띄운 오류 페이지가 들어가 이 스크립트가 아예 돌지 않는다.
+  window.parent.postMessage({ type: 'chzzk-mv-page-open' }, '*');
+
   // ── 딜레이 측정 ──
   let latencyTimer = null;
 

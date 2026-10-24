@@ -526,6 +526,64 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
     }
 
+    /* ── 치지직 칸이 막혔을 때의 안내 창 ── */
+    #block-notice {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.45);
+    }
+
+    #block-notice.show {
+      display: flex;
+    }
+
+    .block-notice-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      min-width: 320px;
+      padding: 22px 26px 18px;
+      background: #111318;
+      border: 1px solid #2a2d38;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    #block-notice-message {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.7;
+      color: #e4e6ea;
+      text-align: center;
+      white-space: pre-line;
+    }
+
+    #block-notice-link {
+      font-size: 13px;
+      color: #3b9ed6;
+    }
+
+    #block-notice-close {
+      margin-top: 4px;
+      padding: 5px 22px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e4e6ea;
+      background: #1a1d24;
+      border: 1px solid #2a2d38;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    #block-notice-close:hover {
+      background: #242833;
+    }
+
     /* ── 시청 목록이 비었을 때 ── */
     #empty-notice {
       position: absolute;
@@ -568,6 +626,15 @@
     <div id="empty-notice">
       <div class="empty-icon">📺</div>
       <p>팝업에서 스트리머를 추가하면<br>여기에 화면이 구성됩니다.</p>
+    </div>
+  </div>
+
+  <!-- 치지직 칸이 막혔을 때의 안내 창. 문구는 막힌 원인에 따라 스크립트가 채운다 -->
+  <div id="block-notice">
+    <div class="block-notice-box">
+      <p id="block-notice-message"></p>
+      <a id="block-notice-link" href="https://x.com/lmhc6" target="_blank" rel="noopener">https://x.com/lmhc6</a>
+      <button id="block-notice-close">닫기</button>
     </div>
   </div>
 

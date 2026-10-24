@@ -66,7 +66,7 @@ graph LR
 | Popup → 브라우저 쿠키 | 읽기 | 치지직 로그인 여부 판단 |
 | Dashboard → Background | 확장 메시지 요청·응답 | 생방송 상태 · 프로필 사진 조회 |
 | Dashboard ↔ 브라우저 저장소 | 읽기·쓰기 + 변경 감지 | 시청 목록·배치 읽기, 칸을 닫을 때 시청 목록·배치 쓰기, 설정 변경 감지 |
-| 방송 화면 → Dashboard | 창 사이 메시지 | 딜레이 · 넓은 화면 전환 결과 · 광고 상태 |
+| 방송 화면 → Dashboard | 창 사이 메시지 | 방송 페이지 열림 · 딜레이 · 넓은 화면 전환 결과 · 광고 상태 |
 | Background ↔ 브라우저 | 쿠키 조회 · 선언적 네트워크 규칙 | 로그인 쿠키 싣기, 끼워 넣기 제한 걷어 내기 |
 | Background → 브라우저 | 스크립트 등록 | SOOP 전용 스크립트를 페이지와 같은 실행 영역에 등록 |
 
@@ -93,6 +93,8 @@ source/
 ├── background.js          [Background] 쿠키 주입 규칙, 끼워 넣기 제한 해제 규칙, 팔로잉·생방송 API fetch 대리
 ├── content.js             [ContentScript · 격리 월드] 음소거 해제, 딜레이 측정, 와이드 모드, 채팅 접기, 광고 건너뛰기
 ├── content-soop-main.js   [ContentScript · MAIN 월드] SOOP 로컬 앱 연결 요청 차단
+├── shared/
+│   └── site-access.js     [Popup·Dashboard 공용] 사이트 접근 권한 주소 모으기·확인
 ├── platforms/             [Platforms]
 │   ├── chzzk.js           치지직 어댑터 (생방송 상태, 프로필, 팔로잉, 방송 주소)
 │   ├── soop.js            SOOP 어댑터 (생방송 상태, 프로필, 팔로잉)
@@ -103,7 +105,7 @@ source/
 │   ├── storage.js         (저장소) 시청 목록·즐겨찾기·설정 읽기/쓰기
 │   ├── favorite-model.js  (즐겨찾기 트리 계산) 채널 모으기, 폴더 찾기·빼기
 │   ├── ui.js              (공통 화면 도구) 짧은 알림, 작은 버튼 모양
-│   ├── site-access.js     (사이트 접근 권한) 권한 확인, 허용 요청, 안내 줄
+│   ├── site-access.js     (사이트 접근 권한) 허용 요청, 안내 줄 (확인은 shared/)
 │   ├── watchlist.js       (시청 목록 화면) 목록 그리기, 직접 추가
 │   ├── favorite-tree.js   (즐겨찾기 화면) 폴더 트리 그리기, 드래그앤드롭
 │   ├── following.js       (팔로잉 화면) 팔로잉 불러오기·그리기, 로그인 확인
@@ -124,6 +126,7 @@ source/
 │   ├── panel.js           (칸 조작 줄) 조작 줄과 메뉴, 영역 확대, 좁은 칸 축소
 │   ├── frame.js           (방송 화면) 방송 화면 만들기, 주소
 │   ├── notices.js         (칸 안 안내) 초기화·수동 최대화·방송 꺼짐 안내
+│   ├── block-check.js     (막힌 칸 알아채기) 열림 소식 기다리기, 원인 판별, 가운데 안내 창
 │   ├── player.js          (칸 불러오기) 시청 목록 읽기, 방송 칸 만들기·닫기, 생방송 조회
 │   └── control.js         (자동 동기화 · 표시 방식) 딜레이 판정, 무신호 확인, 채널 표시 방식
 └── resources/

@@ -24,7 +24,8 @@ export function applyAutoSync(settings) {
     noSignalTimer = setInterval(() => {
       forEachChannelBox(box => {
         const iframe = box._iframe;
-        if (!iframe || !iframe.getAttribute('src') || box._isOffline || !box._lastLatencyTime) return;
+        // 막힌 칸은 다시 읽어도 풀리지 않으므로 뺀다
+        if (!iframe || !iframe.getAttribute('src') || box._isOffline || box._blocked || !box._lastLatencyTime) return;
         // 광고 중에는 영상 신호가 끊긴 것으로 보지 않는다
         if (iframe._isAd) {
           box._lastLatencyTime = Date.now();

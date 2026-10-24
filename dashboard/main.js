@@ -9,6 +9,7 @@ import { applyAutoSync, applyProfileDisplay, handleLatencyReport } from './contr
 import { loadDashboard, reloadIfChannelsChanged } from './player.js';
 import { initLayoutResize } from './layout-view.js';
 import { initEmptyCells } from './empty-cell.js';
+import { markPageOpened } from './block-check.js';
 
 // ── 설정 변경 감지 (팝업에서 바꾸면 새로고침 없이 반영) ──
 chrome.storage.onChanged.addListener((changes) => {
@@ -27,6 +28,11 @@ window.addEventListener('message', (e) => {
 
   const box = findChannelBoxByWindow(e.source);
   if (!box) return;
+
+  if (data.type === 'chzzk-mv-page-open') {
+    markPageOpened(box);
+    return;
+  }
 
   if (data.type === 'chzzk-mv-wide-done') {
     box.querySelector('.init-notice')?.remove();
