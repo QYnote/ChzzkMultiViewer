@@ -6,6 +6,11 @@
   // 확장프로그램이 로드한 iframe에서만 동작
   if (!params.has('mv_ext')) return;
 
+  // ── 방송 페이지가 열렸다고 알리기 ──
+  // 대시보드는 이 알림이 정해진 시간 안에 오지 않는 칸을 막힌 칸으로 본다.
+  // 칸이 막히면 브라우저가 대신 띄운 오류 페이지가 들어가 이 스크립트가 아예 돌지 않는다.
+  window.parent.postMessage({ type: 'chzzk-mv-page-open' }, '*');
+
   // ── 딜레이 측정 ──
   let latencyTimer = null;
 
@@ -31,14 +36,23 @@
     if (guardedVideos.has(v)) return;
     guardedVideos.add(v);
 
-    // 방송 페이지는 자동 재생 차단을 피하려고 음소거로 시작하기도 한다.
-    // 한 번 풀어 주기만 하고 크기는 건드리지 않는다. 크기를 덮어쓰면 방송 페이지가
-    // 그 값을 채널별 상태로 저장해, 다시 불러올 때 화면에 보이는 상태와 어긋난다.
-    v.muted = false;
+    // 소리 크기는 건드리지 않는다. 크기를 덮어쓰면 방송 페이지가 그 값을 채널별 상태로
+    // 저장해, 다시 불러올 때 화면에 보이는 상태와 어긋난다. 음소거 여부만 정한다.
+    //
+    // 방송 화면을 읽을 때마다(대시보드 열기·칸 새로고침·자동 동기화) 소리 없이 시작한다.
+    // 여러 칸의 소리가 한꺼번에 나지 않게 하려는 것이다. 사용자는 칸의 소리 버튼으로 칸마다 켠다.
+    //
+    // 치지직은 소리 버튼이 음소거 값을 바꾸므로 음소거 값을 직접 건다.
+    // SOOP은 음소거 값을 직접 걸면 소리 버튼 모양이 따라오지 않아 사용자가 두 번 눌러야 풀린다.
+    // 그래서 SOOP은 값을 건드리지 않고 SOOP 소리 버튼을 대신 눌러 SOOP이 스스로 끄게 한다.
+    if (!isSoop) v.muted = true;
 
     // 딜레이는 재생이 시작된 뒤부터 잰다. 막 열린 순간은 재생 위치가 0이라
     // 방송 끝 지점과의 차이가 수십 초로 나오고, 대시보드가 그 값을 보고 칸을 쓸데없이 다시 읽는다.
     const onPlaying = () => {
+      // 재생기가 준비되면서 자기가 기억한 소리 상태로 되돌릴 수 있어 재생 시작 때 한 번 더 건다
+      if (isSoop) muteSoopByButton();
+      else v.muted = true;
       startLatencyReporting(v);
       setTimeout(triggerWideMode, 2000);
     };
@@ -51,6 +65,20 @@
 
   // ── 플랫폼 감지 ──
   const isSoop = window.location.hostname === 'play.sooplive.com';
+
+  // ── SOOP 소리 버튼으로 음소거 ──
+  // 이미 음소거 모양이면 누르지 않는다(누르면 도리어 켜진다). 버튼이 늦게 그려질 수 있어
+  // 0.5초마다 몇 번 더 찾아본다.
+  // ⚠️ SOOP은 음소거 여부를 채널 구분 없이 하나로 기억해, 다음에 여는 SOOP 페이지가
+  //    그 값으로 시작한다. 대시보드 밖에서 나중에 여는 SOOP도 음소거로 시작할 수 있다.
+  function muteSoopByButton(triesLeft = 10) {
+    const btn = document.getElementById('btn_sound');
+    if (!btn) {
+      if (triesLeft > 0) setTimeout(() => muteSoopByButton(triesLeft - 1), 500);
+      return;
+    }
+    if (!btn.classList.contains('mute')) btn.click();
+  }
 
   // ── 넓은 화면 전환 ──
   let wideModeTriggered = false;

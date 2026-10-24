@@ -28,10 +28,13 @@
 - 위치: 저장소 루트의 `release/` 폴더 (`source/` 밖)
 - 파일명 규칙: `{manifest.json의 name}_v{manifest.json의 version}.zip` — 예: `MultiStream_v3.1.2.zip`
 - 압축 대상: `source/` 폴더 안의 **실행에 필요한 것만** (폴더 자체가 아니라 내부 파일들)
-  - 넣는 것: `manifest.json` · `popup.html` · `dashboard.html` · `background.js` · `content.js` · `content-soop-main.js` · `dashboard/` · `platforms/` · `popup/` · `resources/`
+  - 넣는 것: `manifest.json` · `popup.html` · `dashboard.html` · `background.js` · `content.js` · `content-soop-main.js` · `dashboard/` · `platforms/` · `popup/` · `resources/` · `shared/`
   - 빼는 것: `document/` · `README.md` · `CLAUDE.md` · `.git` 등 실행과 무관한 것
 - 버전 번호는 배포 시점에 `manifest.json`의 `version` 값을 먼저 올린 뒤, 그 값을 파일명에 반영한다
-- 만든 뒤 확인: ZIP 안 `manifest.json`의 버전이 파일명과 같은지, 빼는 것이 들어가지 않았는지
+- 만드는 방법: `master`의 커밋된 내용에서 `git archive --format=zip`으로 넣는 것만 골라 만든다. 작업 중인 파일이 섞이지 않고, 경로 구분자가 표준대로 `/`가 된다[^zip]
+- 만든 뒤 확인: ZIP 안 `manifest.json`의 버전이 파일명과 같은지, 빼는 것이 들어가지 않았는지, 경로에 `\`가 없는지
+
+[^zip]: v3.1.2까지는 Windows PowerShell의 압축 명령으로 만들어 경로가 `dashboard\main.js`처럼 `\`로 들어갔다. 웹 스토어에서는 문제없이 동작했지만 ZIP 표준은 `/`이므로, 압축을 푸는 쪽에 따라 하위 폴더가 사라질 수 있다. v3.2.0부터 바꿨다.
 
 ### 개발 중 설치
 
