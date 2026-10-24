@@ -15,6 +15,7 @@ import {
 } from './layout-view.js';
 import { updateAddEmptyButton } from './empty-cell.js';
 import { applyAutoSync, applyProfileDisplay } from './control.js';
+import { watchPageOpen } from './block-check.js';
 
 let liveStatusTimer = null;
 let loadedViewList  = [];   // 지금 대시보드에 불러온 채널 ID들
@@ -178,6 +179,7 @@ function createChannelBox(streamer) {
 
   box.appendChild(createInitNotice());
   updateOfflineNotice(box, streamer.channelId, iframe);
+  watchPageOpen(box);
 
   fetchChannelImage(streamer.channelId, streamer.platform || 'chzzk', (imageUrl) => {
     if (imageUrl) box.appendChild(createCellProfileImg(imageUrl, box));
