@@ -14,6 +14,7 @@ import { renderSettings, initSettingsEvents } from './settings.js';
 import { renderSavedLists, initSavedListEvents } from './saved-lists.js';
 import { findDashboardTab, notifyDashboard } from './dashboard-sync.js';
 import { checkSiteAccess, showSiteAccessNotice, initSiteAccess } from './site-access.js';
+import { resolveLanguage, setLanguage, applyI18n } from '../shared/i18n.js';
 
 const tabButtons       = document.querySelectorAll('.tab-btn');
 const tabContents      = document.querySelectorAll('.tab-content');
@@ -43,7 +44,23 @@ function applySiteAccess(granted) {
   applyFollowingSiteAccess(granted);
 }
 
+// ── 표시 언어 바꾸기 ──
+// 그려진 글자는 문구 열쇠를 함께 들고 있어, 다시 그리지 않고 그 자리에서 옮긴다.
+// 다시 그리면 펼쳐 둔 저장 목록 등이 접힌다.
+function changeLanguage(code) {
+  setLanguage(resolveLanguage(code));
+  applyI18n();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  // 화면 글자가 처음부터 맞는 언어로 그려지도록 언어부터 정한다
+  getViewListAndSettings((_list, settings) => {
+    changeLanguage(settings.language);
+    startPopup();
+  });
+});
+
+function startPopup() {
   initTabEvent();
   initFavoriteKindEvents();
   initPlatformTabEvents();
@@ -57,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
   checkSiteAccess(applySiteAccess);
-});
+}
 
 // ── 메인 탭 전환 ──
 function initTabEvent() {
@@ -109,7 +126,7 @@ function initButtonEvents() {
   initFavoriteTree(deps);
   initFollowingEvents(deps);
   initSoopFollowingEvents(deps);
-  initSettingsEvents();
+  initSettingsEvents({ onLanguageChange: changeLanguage });
   initSavedListEvents(deps);
 
   if (btnOpenDashboard) {

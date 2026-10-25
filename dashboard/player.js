@@ -16,6 +16,7 @@ import {
 import { updateAddEmptyButton } from './empty-cell.js';
 import { applyAutoSync, applyProfileDisplay } from './control.js';
 import { watchPageOpen } from './block-check.js';
+import { resolveLanguage, setLanguage, applyI18n, setTitle } from '../shared/i18n.js';
 
 let liveStatusTimer = null;
 let loadedViewList  = [];   // 지금 대시보드에 불러온 채널 ID들
@@ -117,6 +118,8 @@ export function loadDashboard() {
     streamerCountEl.textContent = list.length;
     emptyNotice.style.display = list.length === 0 ? 'flex' : 'none';
 
+    setLanguage(resolveLanguage(settings.language));
+    applyI18n();
     applyAutoSync(settings);
     applyProfileDisplay(settings);
 
@@ -164,7 +167,7 @@ function createChannelBox(streamer) {
   // 닫기 버튼은 조작 줄의 가장 오른쪽에 붙인다
   const btnRemove = document.createElement('button');
   btnRemove.className = 'cell-tool-btn btn-cell-remove';
-  btnRemove.title = '이 채널 닫기';
+  setTitle(btnRemove, 'dash.closeChannel');
   btnRemove.textContent = '✕';
   btnRemove.addEventListener('click', (e) => {
     e.stopPropagation();

@@ -11,6 +11,7 @@ import {
   LAYOUT_MIN_PX, computeLayoutRects, swapLayoutChannels, moveLayoutChannel
 } from './layout-tree.js';
 import { getLayoutTree, commitLayout, getStageRect } from './layout-view.js';
+import { t } from '../shared/i18n.js';
 
 const DROP_EDGE_RATIO = 0.25;   // 칸 가장자리로 볼 범위 (나머지 가운데는 자리 교환)
 const DRAG_START_PX   = 5;      // 이만큼 움직여야 끌기로 본다
@@ -107,7 +108,9 @@ export function startCellDrag(e, sourceId) {
 
     ghost = document.createElement('div');
     ghost.className = 'drag-ghost';
-    ghost.textContent = getCellBox(sourceId)?.dataset.name || '';
+    // 마우스를 따라다니는 이름표. 빈 칸은 끌 때의 표시 언어로 적는다
+    const sourceBox = getCellBox(sourceId);
+    ghost.textContent = sourceBox?.classList.contains('is-empty') ? t('dash.emptyCell') : (sourceBox?.dataset.name || '');
     document.body.appendChild(ghost);
   }
 

@@ -616,8 +616,8 @@
     <div class="header-divider"></div>
     <span id="sync-badge"></span>
     <div class="header-right">
-      <span class="status-text">시청 중 <strong id="streamer-count">0</strong>채널</span>
-      <button id="btn-add-empty" title="채널 없이 자리만 차지하는 칸을 넣습니다" disabled>빈 칸 추가</button>
+      <span class="status-text"><span data-i18n="dash.watchingPrefix">시청 중 </span><strong id="streamer-count">0</strong><span data-i18n="dash.watchingSuffix">채널</span></span>
+      <button id="btn-add-empty" title="채널 없이 자리만 차지하는 칸을 넣습니다" data-i18n="dash.addEmpty" data-i18n-title="dash.addEmptyTitle" disabled>빈 칸 추가</button>
     </div>
   </header>
 
@@ -625,7 +625,8 @@
   <div class="stage" id="stage" data-profile-display="hover-name">
     <div id="empty-notice">
       <div class="empty-icon">📺</div>
-      <p>팝업에서 스트리머를 추가하면<br>여기에 화면이 구성됩니다.</p>
+      <p style="white-space:pre-line;" data-i18n="dash.emptyNotice">팝업에서 스트리머를 추가하면
+여기에 화면이 구성됩니다.</p>
     </div>
   </div>
 
@@ -634,7 +635,7 @@
     <div class="block-notice-box">
       <p id="block-notice-message"></p>
       <a id="block-notice-link" href="https://x.com/lmhc6" target="_blank" rel="noopener">https://x.com/lmhc6</a>
-      <button id="block-notice-close">닫기</button>
+      <button id="block-notice-close" data-i18n="dash.close">닫기</button>
     </div>
   </div>
 

@@ -1,7 +1,7 @@
 // ── 공유 글 형식 ──
 // 저장된 목록을 남과 주고받기 위한 글 형식만 다룬다. 저장소·화면에는 접근하지 않는다.
 //
-//   치지직|채널고유ID|닉네임
+//   CHZZK|채널고유ID|닉네임
 //   SOOP|채널고유ID|닉네임
 //
 // ⚠️ 이 형식은 배포되는 순간 바꾸기 어려운 약속이 된다. 남이 보낸 글을 우리가
@@ -12,14 +12,19 @@
 
 const SHARE_FIELD_SEP = '|';
 
-// 글에 적히는 플랫폼 이름. 사용자가 화면에서 보는 이름과 같게 둔다.
+// 글에 적히는 플랫폼 이름. 표시 언어와 상관없이 늘 이 이름으로 쓴다.
 // 구분자를 세로줄로 둔 까닭은 닉네임에 공백이 흔해서다. 공백으로 나누면 이름이 잘린다.
-const SHARE_PLATFORM_LABEL = { chzzk: '치지직', soop: 'SOOP' };
+const SHARE_PLATFORM_LABEL = { chzzk: 'CHZZK', soop: 'SOOP' };
+
+// 읽을 때 함께 받아 주는 예전 이름. 표시 언어를 들이기 전(v3.3.0까지)에는 '치지직'으로 썼다.
+// ⚠️ 그 버전들은 CHZZK를 모르므로, 새 글의 치지직 줄을 읽지 못한다.
+const SHARE_PLATFORM_ALIASES = { chzzk: ['치지직'], soop: [] };
 
 function platformFromShareLabel(label) {
   const lowered = String(label).trim().toLowerCase();
-  return Object.keys(SHARE_PLATFORM_LABEL)
-    .find(key => SHARE_PLATFORM_LABEL[key].toLowerCase() === lowered) || null;
+  return Object.keys(SHARE_PLATFORM_LABEL).find(key =>
+    [SHARE_PLATFORM_LABEL[key], ...SHARE_PLATFORM_ALIASES[key]].some(name => name.toLowerCase() === lowered)
+  ) || null;
 }
 
 // ── 목록 한 벌 → 글 ──
