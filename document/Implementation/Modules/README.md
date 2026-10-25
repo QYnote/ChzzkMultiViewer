@@ -93,8 +93,10 @@ source/
 ├── background.js          [Background] 쿠키 주입 규칙, 끼워 넣기 제한 해제 규칙, 팔로잉·생방송 API fetch 대리
 ├── content.js             [ContentScript · 격리 월드] 음소거로 시작(SOOP은 소리 버튼), 열림 알림, 딜레이 측정, 와이드 모드, 채팅 접기, 광고 건너뛰기
 ├── content-soop-main.js   [ContentScript · MAIN 월드] SOOP 로컬 앱 연결 요청 차단
-├── shared/
-│   └── site-access.js     [Popup·Dashboard 공용] 사이트 접근 권한 주소 모으기·확인
+├── shared/                [Popup·Dashboard 공용]
+│   ├── site-access.js     사이트 접근 권한 주소 모으기·확인
+│   ├── i18n.js            표시 언어 정하기, 문구 꺼내기, 그려진 글자 다시 옮기기
+│   └── messages/          ko.js · en.js · ja.js — 언어별 번역 표 (열쇠가 셋 다 같아야 한다)
 ├── platforms/             [Platforms]
 │   ├── chzzk.js           치지직 어댑터 (생방송 상태, 프로필, 팔로잉, 방송 주소)
 │   ├── soop.js            SOOP 어댑터 (생방송 상태, 프로필, 팔로잉)

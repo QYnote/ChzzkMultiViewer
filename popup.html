@@ -423,42 +423,42 @@
 
   <!-- 사이트 접근 권한이 꺼져 있을 때만 보인다 -->
   <div id="site-access-bar" class="site-access-bar">
-    <span>⚠ 사이트 접근 권한이 꺼져 있습니다</span>
-    <button id="btn-grant-site-access">허용</button>
+    <span data-i18n="popup.siteAccessOff">⚠ 사이트 접근 권한이 꺼져 있습니다</span>
+    <button id="btn-grant-site-access" data-i18n="popup.grant">허용</button>
   </div>
 
   <!-- 메인 탭 -->
   <div class="tab-menu">
-    <button class="tab-btn active" data-tab="tab1">시청목록</button>
-    <button class="tab-btn" data-tab="tab2">기타설정</button>
+    <button class="tab-btn active" data-tab="tab1" data-i18n="popup.tabWatch">시청목록</button>
+    <button class="tab-btn" data-tab="tab2" data-i18n="popup.tabSettings">기타설정</button>
   </div>
 
   <!-- 탭 1: 시청목록 -->
   <div id="tab1" class="tab-content active">
 
     <div class="watch-body">
-      <button id="btn-open-dashboard">🖥️ 멀티뷰 대시보드 열기</button>
+      <button id="btn-open-dashboard" data-i18n="popup.openDashboard">🖥️ 멀티뷰 대시보드 열기</button>
       <div class="watch-columns">
 
         <!-- 왼쪽: 대시보드에 뜰 채널 목록 -->
         <div class="watch-column">
           <div class="column-head">
-            <p class="column-title">멀티뷰 표시 목록</p>
-            <button id="btn-save-current-list">＋ 현재 목록 저장</button>
+            <p class="column-title" data-i18n="popup.watchTitle">멀티뷰 표시 목록</p>
+            <button id="btn-save-current-list" data-i18n="popup.saveCurrent">＋ 현재 목록 저장</button>
           </div>
           <div id="saved-list-form"></div>
-          <p class="buffer-notice" id="buffer-notice">⚠️ 채널이 많아 네트워크 환경에 따라 버퍼링이 생길 수 있습니다.</p>
+          <p class="buffer-notice" id="buffer-notice" data-i18n="popup.bufferNotice">⚠️ 채널이 많아 네트워크 환경에 따라 버퍼링이 생길 수 있습니다.</p>
           <div class="list-container" id="current-view-list">
-            <p style="color:#999; text-align:center; margin-top:70px; font-size:12px;">등록된 스트리머가 없습니다.</p>
+            <p style="color:#999; text-align:center; margin-top:70px; font-size:12px;" data-i18n="popup.watchEmpty">등록된 시청 스트리머가 없습니다.</p>
           </div>
         </div>
 
         <!-- 오른쪽: 세 화면을 갈아끼운다 -->
         <div class="watch-column">
           <div class="fav-kind-menu">
-            <button class="fav-kind-btn active" data-kind="fav-kind-add">채널 추가</button>
-            <button class="fav-kind-btn" data-kind="fav-kind-channel">즐겨찾기</button>
-            <button class="fav-kind-btn" data-kind="fav-kind-list">저장 목록</button>
+            <button class="fav-kind-btn active" data-kind="fav-kind-add" data-i18n="popup.kindAdd">채널 추가</button>
+            <button class="fav-kind-btn" data-kind="fav-kind-channel" data-i18n="popup.kindFav">즐겨찾기</button>
+            <button class="fav-kind-btn" data-kind="fav-kind-list" data-i18n="popup.kindList">저장 목록</button>
           </div>
 
           <!-- 화면 1: 채널 추가 (처음 보이는 화면) -->
@@ -467,7 +467,7 @@
             <!-- 플랫폼 선택 -->
             <div class="platform-tab-menu">
               <button class="platform-tab-btn active" data-platform="chzzk">
-                <img class="platform-icon" src="resources/chzzk_icon_16.jpg" alt="">치지직
+                <img class="platform-icon" src="resources/chzzk_icon_16.jpg" alt="">CHZZK
               </button>
               <button class="platform-tab-btn" data-platform="soop">
                 <img class="platform-icon" src="resources/soop_icon_16.jpg" alt="">SOOP
@@ -480,22 +480,22 @@
 
             <!-- 직접 추가 폼 -->
             <div class="input-group">
-              <label id="label-channel-id">채널 고유 ID (32자리 난수)</label>
-              <input type="text" id="input-channel-id" placeholder="예: 2b3c4d... 주소창에서 복사">
+              <label id="label-channel-id" data-i18n="popup.labelChzzkId">채널 고유 ID (32자리 난수)</label>
+              <input type="text" id="input-channel-id" data-i18n-placeholder="popup.phChzzkId" placeholder="예: 2b3c4d... 주소창에서 복사">
             </div>
             <div class="input-group">
-              <label>스트리머 이름</label>
-              <input type="text" id="input-streamer-name" placeholder="예: 홍길동 라이브">
+              <label data-i18n="popup.labelName">스트리머 이름</label>
+              <input type="text" id="input-streamer-name" data-i18n-placeholder="popup.phName" placeholder="예: 홍길동 라이브">
             </div>
-            <button id="btn-add-manual" class="btn-secondary">시청 목록에 추가</button>
+            <button id="btn-add-manual" class="btn-secondary" data-i18n="popup.addManual">시청 목록에 추가</button>
 
             <!-- 치지직 팔로잉 -->
             <div id="chzzk-following-section">
-              <div class="divider">또는 팔로잉 목록에서 추가</div>
-              <button id="btn-load-following" class="btn-secondary">내 팔로잉 목록 불러오기</button>
+              <div class="divider" data-i18n="popup.orFollowing">또는 팔로잉 목록에서 추가</div>
+              <button id="btn-load-following" data-i18n="popup.loadChzzkFollowing" class="btn-secondary">내 팔로잉 목록 불러오기</button>
               <div id="login-required-guide" class="login-guide" style="display:none;">
-                <p>치지직 로그인이 필요합니다.</p>
-                <a id="link-go-login" href="#">치지직 로그인하기</a>
+                <p data-i18n="popup.chzzkLoginNeeded">CHZZK 로그인이 필요합니다.</p>
+                <a id="link-go-login" href="#" data-i18n="popup.chzzkLogin">CHZZK 로그인하기</a>
               </div>
               <div id="following-sync-container" style="display:none;">
                 <div class="following-list" id="following-api-list"></div>
@@ -504,11 +504,11 @@
 
             <!-- SOOP 팔로잉 -->
             <div id="soop-following-section" style="display:none;">
-              <div class="divider">또는 팔로잉 목록에서 추가</div>
-              <button id="btn-load-soop-following" class="btn-secondary">내 SOOP 팔로잉 목록 불러오기</button>
+              <div class="divider" data-i18n="popup.orFollowing">또는 팔로잉 목록에서 추가</div>
+              <button id="btn-load-soop-following" data-i18n="popup.loadSoopFollowing" class="btn-secondary">내 SOOP 팔로잉 목록 불러오기</button>
               <div id="soop-login-required-guide" class="login-guide" style="display:none;">
-                <p>SOOP 로그인이 필요합니다.</p>
-                <a id="link-go-soop-login" href="#">SOOP 로그인하기</a>
+                <p data-i18n="popup.soopLoginNeeded">SOOP 로그인이 필요합니다.</p>
+                <a id="link-go-soop-login" href="#" data-i18n="popup.soopLogin">SOOP 로그인하기</a>
               </div>
               <div id="soop-following-sync-container" style="display:none;">
                 <div class="following-list" id="soop-following-api-list"></div>
@@ -516,16 +516,16 @@
             </div>
 
             <!-- 받은 글로 목록 불러오기 -->
-            <div class="divider">받은 글로 목록 불러오기</div>
-            <textarea id="input-import-text" rows="4" placeholder="받은 글을 여기에 붙여넣으세요"></textarea>
-            <button id="btn-import-confirm" class="btn-secondary" style="margin-top:4px;">붙여넣은 목록으로 덮어쓰기</button>
+            <div class="divider" data-i18n="popup.importTitle">받은 글로 목록 불러오기</div>
+            <textarea id="input-import-text" rows="4" data-i18n-placeholder="popup.phImport" placeholder="받은 글을 여기에 붙여넣으세요"></textarea>
+            <button id="btn-import-confirm" class="btn-secondary" data-i18n="popup.importConfirm" style="margin-top:4px;">붙여넣은 목록으로 덮어쓰기</button>
 
           </div>
 
           <!-- 화면 2: 즐겨찾기 채널 -->
           <div id="fav-kind-channel" class="fav-kind-content">
             <div class="list-container" id="favorite-master-list">
-              <p style="color:#999; text-align:center; margin-top:70px; font-size:12px;">보관함이 비어 있습니다.</p>
+              <p style="color:#999; text-align:center; margin-top:70px; font-size:12px;" data-i18n="popup.favEmpty">보관함이 비어 있습니다.</p>
             </div>
           </div>
 
@@ -542,28 +542,36 @@
   <!-- 탭 2: 기타설정 -->
   <div id="tab2" class="tab-content">
 
-    <!-- 방송 칸 채널 표시 (최상단) -->
+    <!-- 표시 언어 (최상단). 목록은 늘 그 언어 자신의 이름으로 보인다 -->
     <div class="settings-section">
-      <h3 class="settings-title">방송 칸 채널 표시</h3>
+      <h3 class="settings-title" data-i18n="popup.setLanguage">표시 언어</h3>
+      <div class="input-group" style="margin-bottom:0;">
+        <select id="sel-language"></select>
+      </div>
+    </div>
+
+    <!-- 방송 칸 채널 표시 -->
+    <div class="settings-section">
+      <h3 class="settings-title" data-i18n="popup.setProfile">방송 칸 채널 표시</h3>
       <div class="input-group" style="margin-bottom:0;">
         <select id="sel-profile-display">
-          <option value="always-profile">항상 표시 (프로필 사진)</option>
-          <option value="always-name">항상 표시 (채널 이름)</option>
-          <option value="hover-profile">마우스 올릴 때 (프로필 사진)</option>
-          <option value="hover-name">마우스 올릴 때 (채널 이름)</option>
+          <option value="always-profile" data-i18n="popup.optAlwaysProfile">항상 표시 (프로필 사진)</option>
+          <option value="always-name" data-i18n="popup.optAlwaysName">항상 표시 (채널 이름)</option>
+          <option value="hover-profile" data-i18n="popup.optHoverProfile">마우스 올릴 때 (프로필 사진)</option>
+          <option value="hover-name" data-i18n="popup.optHoverName">마우스 올릴 때 (채널 이름)</option>
         </select>
       </div>
     </div>
 
     <!-- 자동 동기화 -->
     <div class="settings-section">
-      <h3 class="settings-title">자동 동기화</h3>
+      <h3 class="settings-title" data-i18n="popup.setSync">자동 동기화</h3>
       <div class="sync-row">
         <input type="checkbox" id="chk-auto-sync">
-        <label for="chk-auto-sync">방송 자동 동기화(새로고침) 활성화</label>
+        <label for="chk-auto-sync" data-i18n="popup.syncToggle">방송 자동 동기화(새로고침) 활성화</label>
       </div>
       <div class="input-group" style="margin-bottom:0;">
-        <label for="num-limit-seconds">허용 지연 시간 (초)</label>
+        <label for="num-limit-seconds" data-i18n="popup.syncLimit">허용 지연 시간 (초)</label>
         <input type="number" id="num-limit-seconds" value="10" min="1" max="60" class="short">
       </div>
     </div>
@@ -571,11 +579,7 @@
     <!-- 책임소재 -->
     <div class="settings-section">
       <div style="padding:8px 10px; background:#f4faff; border-radius:5px; border-left:3px solid var(--clr-border);">
-        <p style="font-size:10px; color:var(--clr-text-sub); line-height:1.8; margin:0;">
-          1. 본 확장프로그램은 Naver 및 Soop의 정보수집 방해 또는 삭제 요청 시 삭제될 수 있습니다.<br>
-          2. 본 프로그램 개발 목적은 단순히 '여러 동시화면 보기 위함'이며 그 외의 목적은 없음을 알려드립니다.<br>
-          3. 본 프로그램은 웹개발을 모르는 타언어 개발자가 Claude Code Pro를 이용하여 개발하였습니다. 처음으로 AI만을 이용하여 개발을 시도해 본 프로젝트입니다.
-        </p>
+        <p style="font-size:10px; color:var(--clr-text-sub); line-height:1.8; margin:0; white-space:pre-line;" data-i18n="popup.disclaimer"></p>
       </div>
     </div>
 

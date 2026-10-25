@@ -9,6 +9,7 @@
 import { startCellDrag } from './layout-drag.js';
 import { buildIframeSrc } from './frame.js';
 import { createInitNotice } from './notices.js';
+import { setText, applyI18n } from '../shared/i18n.js';
 
 // 방송 페이지가 온전히 그려지는 최소 너비. 플랫폼마다 다르다.
 // 칸이 이보다 좁으면 이 너비로 그린 뒤 줄여서 끼운다.
@@ -43,10 +44,11 @@ export function createCellOverlay(streamer, iframe, box) {
   toolbar.className = 'cell-toolbar';
   toolbar.innerHTML = `
     <span class="cell-latency-label"></span>
-    <button class="cell-tool-btn btn-cell-refresh" title="새로고침">↻</button>
-    <button class="cell-tool-btn btn-cell-grab" title="끌어서 자리 옮기기">⠿</button>
-    <button class="cell-tool-btn btn-cell-menu" title="기타 조작">⋯</button>
+    <button class="cell-tool-btn btn-cell-refresh" data-i18n-title="dash.refresh">↻</button>
+    <button class="cell-tool-btn btn-cell-grab" data-i18n-title="dash.grab">⠿</button>
+    <button class="cell-tool-btn btn-cell-menu" data-i18n-title="dash.more">⋯</button>
   `;
+  applyI18n(toolbar);
   const btnMenu = toolbar.querySelector('.btn-cell-menu');
 
   // 손잡이를 잡아야 끌기가 시작된다. 방송 화면 위에서 누른 마우스는 방송 페이지가
@@ -58,9 +60,10 @@ export function createCellOverlay(streamer, iframe, box) {
   const menu = document.createElement('div');
   menu.className = 'cell-menu';
   menu.innerHTML = `
-    <button class="cell-menu-item" data-act="zoom">⊞ 영역 확대</button>
-    <button class="cell-menu-item" data-act="zoom-reset">⊡ 원래 화면으로</button>
+    <button class="cell-menu-item" data-act="zoom" data-i18n="dash.zoom"></button>
+    <button class="cell-menu-item" data-act="zoom-reset" data-i18n="dash.zoomReset"></button>
   `;
+  applyI18n(menu);
   const itemZoomReset = menu.querySelector('[data-act="zoom-reset"]');
   itemZoomReset.style.display = 'none';
 
@@ -190,7 +193,7 @@ export function createCellOverlay(streamer, iframe, box) {
 
     const hint = document.createElement('div');
     hint.className = 'zoom-drag-hint';
-    hint.textContent = '확대할 영역을 드래그하세요 · ESC로 취소';
+    setText(hint, 'dash.zoomHint');
     dragOverlay.appendChild(hint);
 
     const selRect = document.createElement('div');
@@ -261,7 +264,7 @@ export function createCellOverlay(streamer, iframe, box) {
       if (rw < tw * 0.05 || rh < th * 0.05) {
         const msg = document.createElement('div');
         msg.className = 'zoom-cancel-msg';
-        msg.textContent = '선택 영역이 너무 작습니다';
+        setText(msg, 'dash.zoomTooSmall');
         box.appendChild(msg);
         setTimeout(() => msg.remove(), 1500);
         return;

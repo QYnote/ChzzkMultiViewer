@@ -8,6 +8,7 @@ import {
 import { buildShareText, parseShareText } from './list-format.js';
 import { getCurrentViewList } from './storage.js';
 import { showToast, setMiniButtonStyle } from './ui.js';
+import { t, setText, setTitle, setPlaceholder } from '../shared/i18n.js';
 
 const savedListContainer = document.getElementById('saved-list-container');
 const savedListFormArea  = document.getElementById('saved-list-form');
@@ -30,7 +31,7 @@ export function renderSavedLists() {
     if (lists.length === 0) {
       const empty = document.createElement('p');
       empty.style.cssText = 'color:#999; text-align:center; margin-top:60px; font-size:12px;';
-      empty.textContent = '저장된 목록이 없습니다.';
+      setText(empty, 'popup.savedEmpty');
       savedListContainer.appendChild(empty);
       return;
     }
@@ -61,14 +62,14 @@ function createSavedListRow(list) {
   const nameEl = document.createElement('strong');
   nameEl.style.cssText = 'flex:1; min-width:0; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
   nameEl.textContent = list.name;
-  nameEl.title = '3번 클릭하면 이름을 바꿉니다';
+  setTitle(nameEl, 'popup.renameHint');
   nameEl.addEventListener('click', (e) => {
     if (e.detail === 3) startRenameSavedList(nameEl, list.name);
   });
 
   const countEl = document.createElement('span');
   countEl.style.cssText = 'font-size:10px; color:#888; flex-shrink:0;';
-  countEl.textContent = `${list.channels.length}개`;
+  setText(countEl, 'popup.channelCount', { n: list.channels.length });
 
   head.appendChild(btnToggle);
   head.appendChild(nameEl);
@@ -79,25 +80,25 @@ function createSavedListRow(list) {
   btnGroup.style.cssText = 'display:flex; gap:3px; margin:4px 0 0 16px;';
 
   const btnLoad = document.createElement('button');
-  btnLoad.textContent = '불러오기';
+  setText(btnLoad, 'popup.load');
   setMiniButtonStyle(btnLoad, '#3B9ED6');
   btnLoad.style.padding = '2px 6px';
   btnLoad.addEventListener('click', () => loadSavedList(list));
 
   const btnShare = document.createElement('button');
-  btnShare.textContent = '공유';
+  setText(btnShare, 'popup.share');
   setMiniButtonStyle(btnShare, '#5A8FAA');
   btnShare.style.padding = '2px 6px';
   btnShare.addEventListener('click', () => shareSavedList(list));
 
   const btnDel = document.createElement('button');
-  btnDel.textContent = '삭제';
+  setText(btnDel, 'popup.delete');
   setMiniButtonStyle(btnDel, '#dc3545');
   btnDel.style.padding = '2px 6px';
   btnDel.addEventListener('click', () => {
-    if (!confirm(`"${list.name}" 목록을 삭제합니다.\n계속하시겠습니까?`)) return;
+    if (!confirm(t('popup.confirmDeleteList', { name: list.name }))) return;
     deleteSavedList(list.name, () => {
-      showToast('목록을 삭제했습니다.', 'success');
+      showToast(t('popup.listDeleted'), 'success');
       renderSavedLists();
     });
   });
@@ -110,7 +111,7 @@ function createSavedListRow(list) {
   if (list.channels.length === 0) {
     const none = document.createElement('p');
     none.style.cssText = 'margin:0; font-size:10px; color:#999;';
-    none.textContent = '담긴 채널이 없습니다.';
+    setText(none, 'popup.noChannelsInList');
     detail.appendChild(none);
   } else {
     list.channels.forEach((ch) => {
@@ -155,7 +156,7 @@ function startRenameSavedList(nameEl, oldName) {
       return;
     }
     renameSavedList(oldName, value, (ok) => {
-      if (!ok) showToast('같은 이름의 목록이 이미 있습니다.', 'error');
+      if (!ok) showToast(t('popup.duplicateListName'), 'error');
       renderSavedLists();
     });
   };
@@ -170,18 +171,18 @@ function startRenameSavedList(nameEl, oldName) {
 // ── 불러오기 (덮어쓰기) ──
 function loadSavedList(list) {
   if (list.channels.length === 0) {
-    showToast('담긴 채널이 없어 불러올 수 없습니다.', 'error');
+    showToast(t('popup.cannotLoadEmpty'), 'error');
     return;
   }
-  const message = `"${list.name}" 조합으로 덮어씁니다.\n`
-    + `지금 시청 목록은 사라집니다. 대시보드는 "멀티뷰 대시보드 열기"를 눌러야 바뀝니다.\n`
-    + `계속하시겠습니까?`;
+  const message = t('popup.loadListHead', { name: list.name }) + '\n'
+    + t('popup.replaceWarn') + '\n'
+    + t('popup.continue');
   if (!confirm(message)) return;
 
   replaceCurrentView(list.channels, () => {
     lastLoadedListName = list.name;
     refreshAll();
-    showToast(`"${list.name}"을(를) 불러왔습니다.`, 'success');
+    showToast(t('popup.listLoaded', { name: list.name }), 'success');
   });
 }
 
@@ -189,8 +190,8 @@ function loadSavedList(list) {
 function shareSavedList(list) {
   const text = buildShareText(list.channels);
   navigator.clipboard.writeText(text)
-    .then(() => showToast('공유할 글을 복사했습니다.', 'success'))
-    .catch(() => showToast('복사하지 못했습니다.', 'error'));
+    .then(() => showToast(t('popup.shareCopied'), 'success'))
+    .catch(() => showToast(t('popup.copyFailed'), 'error'));
 }
 
 // ── 상단 폼 (저장 / 붙여넣기) ──
@@ -210,7 +211,7 @@ function openSavedListForm(build) {
 function openSaveCurrentForm() {
   getCurrentViewList((currentList) => {
     if (currentList.length === 0) {
-      showToast('시청 목록이 비어 있어 저장할 것이 없습니다.', 'error');
+      showToast(t('popup.nothingToSave'), 'error');
       return;
     }
 
@@ -222,20 +223,20 @@ function openSaveCurrentForm() {
 
       const input = document.createElement('input');
       input.type = 'text';
-      input.placeholder = '목록 이름';
+      setPlaceholder(input, 'popup.phListName');
       input.value = lastLoadedListName;
       input.style.cssText = 'flex:1; min-width:0; font-size:11px; padding:3px 5px; border:1px solid var(--clr-border); border-radius:3px; box-sizing:border-box;';
 
       const submit = () => {
         const name = input.value.trim();
-        if (name === '') { showToast('목록 이름을 입력해 주세요.', 'error'); return; }
+        if (name === '') { showToast(t('popup.enterListName'), 'error'); return; }
         getSavedLists((lists) => {
           if (lists.some(l => l.name === name)
-              && !confirm(`"${name}" 목록이 이미 있습니다.\n덮어쓰시겠습니까?`)) return;
+              && !confirm(t('popup.confirmOverwriteList', { name }))) return;
           saveCurrentViewAsList(name, (count) => {
             closeSavedListForm();
             renderSavedLists();
-            showToast(`"${name}"에 ${count}개를 저장했습니다.`, 'success');
+            showToast(t('popup.listSaved', { name, n: count }), 'success');
           });
         });
       };
@@ -243,13 +244,13 @@ function openSaveCurrentForm() {
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
 
       const btnOk = document.createElement('button');
-      btnOk.textContent = '저장';
+      setText(btnOk, 'popup.save');
       setMiniButtonStyle(btnOk, '#3B9ED6');
       btnOk.style.flexShrink = '0';
       btnOk.addEventListener('click', submit);
 
       const btnCancel = document.createElement('button');
-      btnCancel.textContent = '취소';
+      setText(btnCancel, 'popup.cancel');
       setMiniButtonStyle(btnCancel, '#868e96');
       btnCancel.style.flexShrink = '0';
       btnCancel.addEventListener('click', closeSavedListForm);
@@ -272,14 +273,14 @@ function importFromText() {
   // 한 채널도 못 읽었으면 우리 글이 아니라고 본다. 글에 표식이 없으므로 이것이 유일한 근거다.
   const parsed = parseShareText(inputImportText.value);
   if (parsed.channels.length === 0) {
-    showToast('읽을 수 있는 채널이 없습니다.', 'error');
+    showToast(t('popup.noReadable'), 'error');
     return;
   }
 
-  let message = `받은 목록으로 덮어씁니다. (채널 ${parsed.channels.length}개)\n`;
-  if (parsed.skipped > 0) message += `읽지 못한 줄 ${parsed.skipped}개는 건너뜁니다.\n`;
-  message += `지금 시청 목록은 사라집니다. 대시보드는 "멀티뷰 대시보드 열기"를 눌러야 바뀝니다.\n`
-    + `계속하시겠습니까?`;
+  let message = t('popup.importHead', { n: parsed.channels.length }) + '\n';
+  if (parsed.skipped > 0) message += t('popup.importSkipped', { n: parsed.skipped }) + '\n';
+  message += t('popup.replaceWarn') + '\n'
+    + t('popup.continue');
   if (!confirm(message)) return;
 
   replaceCurrentView(parsed.channels, () => {
@@ -288,7 +289,7 @@ function importFromText() {
     lastLoadedListName = '';
     inputImportText.value = '';
     refreshAll();
-    showToast(`${parsed.channels.length}개를 불러왔습니다.`, 'success');
+    showToast(t('popup.imported', { n: parsed.channels.length }), 'success');
   });
 }
 
