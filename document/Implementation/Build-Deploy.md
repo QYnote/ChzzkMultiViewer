@@ -25,7 +25,7 @@
 
 ### 배포 ZIP 생성
 
-- 위치: 저장소 루트의 `release/` 폴더 (`source/` 밖)
+- 위치: 저장소 폴더(`source/`) 바로 옆의 `release/` 폴더. 저장소 밖이라 Git으로 관리하지 않는다
 - 파일명 규칙: `{manifest.json의 name}_v{manifest.json의 version}.zip` — 예: `MultiStream_v3.1.2.zip`
 - 압축 대상: `source/` 폴더 안의 **실행에 필요한 것만** (폴더 자체가 아니라 내부 파일들)
   - 넣는 것: `manifest.json` · `popup.html` · `dashboard.html` · `background.js` · `content.js` · `content-soop-main.js` · `dashboard/` · `platforms/` · `popup/` · `resources/` · `shared/`
