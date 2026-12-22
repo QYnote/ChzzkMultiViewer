@@ -16,7 +16,7 @@
 | [TechStack](TechStack.md) | 기술 선택과 근거 |
 | [모듈](Modules/README.md) | 모듈 구성과 의존, 모듈별 책임·입출력, 모듈 사이 흐름 |
 | [빌드·배포](Build-Deploy.md) | 빌드 환경, 배포 ZIP, 설치 방식, 확인과 진단 |
-| [Git](Git.md) | 브랜치 구조, 버전 규칙 |
+| [Git](Git.md) | 브랜치 구조, 작업 순서, 버전 규칙 |
 
 ## 요구사항과의 대응
 
