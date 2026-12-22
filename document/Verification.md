@@ -29,7 +29,7 @@
 | [칸 배치](Requirements/Functions/Multiview/Layout.md) | 처음 배치 · 배치 바꾸기 · 배치 기억 · 빈 칸 — 각 표 |
 | [칸 조작](Requirements/Functions/Multiview/Cell-Controls.md) | 조작 줄 · 소리 · 채널 표시 — 각 기대 동작 표 |
 | [자동 처리](Requirements/Functions/Multiview/Automation.md) | 넓은 화면 · 광고 · 자동 동기화 · 안내 · SOOP 전용 — 각 표 |
-| [채팅창](Requirements/Functions/Multiview/Layout.md#6-채팅창) | 언제 보이나 · 채널 고르기 · 자리와 크기 · 숨기기와 다시 보기 · 다른 배치 규칙과의 관계 · 채팅 화면 — 각 표. 채팅창이 생기기 전 버전의 배치를 이어받는지도 본다 |
+| [채팅창](Requirements/Functions/Multiview/Chat.md) | 언제 보이나 · 채널 고르기 · 자리와 크기 · 숨기기와 다시 보기 · 다른 배치 규칙과의 관계 · 채팅 화면 — 각 표. 채팅창이 생기기 전 버전의 배치를 이어받는지도 본다 |
 | [설정](Requirements/Functions/Settings.md) | 기대 동작 표 |
 | [사용자 화면](Requirements/External-Interfaces/User-Interface.md) | 팝업·대시보드에 기능이 적힌 자리에 있는가, 알림이 적힌 대로 뜨는가 |
 | [치지직](Requirements/External-Interfaces/Chzzk.md) · [SOOP](Requirements/External-Interfaces/Soop.md) | 문서에 적힌 값이 지금도 맞는가. 기능이 멈췄을 때 여기부터 대조한다 |
