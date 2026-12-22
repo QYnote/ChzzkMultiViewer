@@ -16,7 +16,7 @@
 export const LAYOUT_MIN_PX = 80;    // 칸 하나가 가질 수 있는 최소 크기
 const EMPTY_ID_PREFIX = 'empty:';
 export const LAYOUT_CHAT_KEY = 'chat:';   // 채팅창을 가리키는 열쇠
-const CHAT_FIRST_WIDTH_PX = 350;          // 채팅창의 처음 너비. 대시보드 폭의 절반은 넘지 않는다
+const CHAT_FIRST_WIDTH_PX = 360;          // 채팅창의 처음 너비. 대시보드 폭의 절반은 넘지 않는다
 
 function makeLayoutCell(channelId) {
   return { type: 'cell', channelId };
