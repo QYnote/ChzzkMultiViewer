@@ -28,7 +28,7 @@
 | [방송 칸 띄우기](Requirements/Functions/Multiview/Stream-Cell.md) | 로그인 상태 · 끼워 넣기 제한 대응 · 그래도 막혔을 때 · 좁은 칸 축소 · 방송 꺼짐 표시 — 각 기대 동작 표 |
 | [칸 배치](Requirements/Functions/Multiview/Layout.md) | 처음 배치 · 배치 바꾸기 · 배치 기억 · 빈 칸 — 각 표 |
 | [칸 조작](Requirements/Functions/Multiview/Cell-Controls.md) | 조작 줄 · 소리 · 채널 표시 — 각 기대 동작 표 |
-| [자동 처리](Requirements/Functions/Multiview/Automation.md) | 넓은 화면 · 광고 · 자동 동기화 · 안내 · SOOP 전용 — 각 표 |
+| [자동 처리](Requirements/Functions/Multiview/Automation.md) | 넓은 화면 · 광고 · 자동 동기화 · 안내 · SOOP 전용 · 치지직 전용 — 각 표. 광고차단 안내 창은 원할 때 띄울 수 없으므로, 떴을 때 [확인할 것](Requirements/External-Interfaces/Chzzk.md#17-광고차단-안내-창)을 함께 본다 |
 | [채팅창](Requirements/Functions/Multiview/Chat.md) | 언제 보이나 · 채널 고르기 · 자리와 크기 · 숨기기와 다시 보기 · 다른 배치 규칙과의 관계 · 채팅 화면 — 각 표. 채팅창이 생기기 전 버전의 배치를 이어받는지도 본다 |
 | [설정](Requirements/Functions/Settings.md) | 기대 동작 표 |
 | [사용자 화면](Requirements/External-Interfaces/User-Interface.md) | 팝업·대시보드에 기능이 적힌 자리에 있는가, 알림이 적힌 대로 뜨는가 |
