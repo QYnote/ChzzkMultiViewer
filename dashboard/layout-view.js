@@ -15,7 +15,7 @@ const LAYOUT_HANDLE_PX = 8;               // 경계를 잡을 수 있는 두께
 
 let layoutTree = null;                    // 지금 배치 트리
 
-// 배치가 통째로 바뀔 때마다 부를 함수들. 빈 칸 쪽이 자기 상자를 트리에 맞추려고 넘겨준다.
+// 배치가 통째로 바뀔 때마다 부를 함수들. 빈 칸과 채팅창 쪽이 자기 상자를 트리에 맞추려고 넘겨준다.
 const replacedListeners = [];
 
 export function onLayoutReplaced(fn) {

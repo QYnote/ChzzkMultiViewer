@@ -9,11 +9,14 @@ import {
 import { buildIframeSrc, createIframe } from './frame.js';
 import { createInitNotice, createOfflineNotice } from './notices.js';
 import { createCellOverlay } from './panel.js';
-import { syncLayoutWithList, removeLayoutChannel, hasSameLayoutChannels } from './layout-tree.js';
+import { syncLayoutWithList, closeLayoutChannel, hasSameLayoutChannels } from './layout-tree.js';
 import {
   getLayoutTree, commitLayout, resetLayoutView, readLayoutTree, getStageRect
 } from './layout-view.js';
 import { updateAddEmptyButton } from './empty-cell.js';
+import {
+  readChatHidden, isChatHidden, setChatChannels, orderChatChannels, removeChatChannel
+} from './chat-panel.js';
 import { applyAutoSync, applyProfileDisplay } from './control.js';
 import { watchPageOpen } from './block-check.js';
 import { resolveLanguage, setLanguage, applyI18n, setTitle } from '../shared/i18n.js';
@@ -94,8 +97,12 @@ function refreshLiveStatusAll() {
 // 배치는 채널마다 자기 자리를 가지므로 목록 순서가 바뀌어도 화면은 그대로다.
 // 들어 있는 채널이 같으면 다시 읽지 않는다. 다시 읽으면 방송만 끊긴다.
 export function reloadIfChannelsChanged(incoming) {
-  if (hasSameLayoutChannels(incoming, loadedViewList)) loadedViewList = incoming;
-  else loadDashboard();
+  if (hasSameLayoutChannels(incoming, loadedViewList)) {
+    loadedViewList = incoming;
+    orderChatChannels(incoming);
+  } else {
+    loadDashboard();
+  }
 }
 
 // ── 대시보드 전체 로드 ──
@@ -110,7 +117,7 @@ export function loadDashboard() {
   forEachChannelBox((box, channelId) => { box.remove(); oldIds.push(channelId); });
   oldIds.forEach(deleteChannelBox);
 
-  chrome.storage.local.get(['currentViewList', 'systemSettings'], (result) => {
+  readChatHidden(() => chrome.storage.local.get(['currentViewList', 'systemSettings'], (result) => {
     const list     = result.currentViewList || [];
     const settings = result.systemSettings  || { isAutoSync: true, limitSeconds: 10, profileDisplay: 'hover-name' };
     loadedViewList = list.map(s => s.channelId);
@@ -122,6 +129,9 @@ export function loadDashboard() {
     applyI18n();
     applyAutoSync(settings);
     applyProfileDisplay(settings);
+
+    // 고른 채널이 남아 있으면 채팅은 다시 읽지 않는다
+    setChatChannels(list);
 
     if (list.length === 0) {
       updateAddEmptyButton();
@@ -138,11 +148,11 @@ export function loadDashboard() {
 
     readLayoutTree((saved) => {
       // 목록이 저장된 배치와 다르면 이 안에서 빈 칸이 모두 빠진다
-      commitLayout(syncLayoutWithList(saved, loadedViewList, getStageRect()));
+      commitLayout(syncLayoutWithList(saved, loadedViewList, getStageRect(), !isChatHidden()));
     });
 
     liveStatusTimer = setInterval(refreshLiveStatusAll, 60000);
-  });
+  }));
 }
 
 // ── 방송 화면 상자 만들기 ──
@@ -205,8 +215,9 @@ function removeChannelFromDashboard(channelId) {
       streamerCountEl.textContent = list.length;
 
       updateAddEmptyButton();
+      removeChatChannel(channelId);
 
-      commitLayout(removeLayoutChannel(getLayoutTree(), channelId));
+      commitLayout(closeLayoutChannel(getLayoutTree(), channelId));
     });
   });
 }

@@ -9,6 +9,7 @@ import { applyAutoSync, applyProfileDisplay, handleLatencyReport } from './contr
 import { loadDashboard, reloadIfChannelsChanged } from './player.js';
 import { initLayoutResize } from './layout-view.js';
 import { initEmptyCells } from './empty-cell.js';
+import { initChatPanel } from './chat-panel.js';
 import { markPageOpened } from './block-check.js';
 import { resolveLanguage, setLanguage, applyI18n } from '../shared/i18n.js';
 
@@ -65,6 +66,7 @@ chrome.runtime.onMessage.addListener((message) => {
 
 document.addEventListener('DOMContentLoaded', () => {
   initEmptyCells();
+  initChatPanel();
   loadDashboard();
   initLayoutResize();
 });
