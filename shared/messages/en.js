@@ -145,4 +145,12 @@ export default {
   'dash.manualWideHint': 'Press T on the video to switch to wide mode, then click to close',
   'dash.refreshBtn': '↻ Reload',
   'dash.offline': 'Not live',
+
+  // Dashboard · chat
+  'dash.chat': 'Chat',
+  'dash.chatShow': 'Show Chat',
+  'dash.chatShowTitle': 'Show the hidden chat panel on the right again',
+  'dash.chatChannel': 'Channel to show chat for',
+  'dash.chatHide': 'Hide chat',
+  'dash.chatNoSoop': 'SOOP chat is not supported yet',
 };

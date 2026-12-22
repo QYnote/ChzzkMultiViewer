@@ -145,4 +145,12 @@ export default {
   'dash.manualWideHint': '映像の上で T キーを押してワイド表示に切り替え、クリックして閉じてください',
   'dash.refreshBtn': '↻ 再読み込み',
   'dash.offline': '配信していません',
+
+  // ダッシュボード · チャット
+  'dash.chat': 'チャット',
+  'dash.chatShow': 'チャットを表示',
+  'dash.chatShowTitle': '隠したチャット欄を右側に再び表示します',
+  'dash.chatChannel': 'チャットを表示するチャンネル',
+  'dash.chatHide': 'チャットを隠す',
+  'dash.chatNoSoop': 'SOOP のチャットにはまだ対応していません',
 };

@@ -20,6 +20,11 @@ export const SoopAdapter = {
     return `https://play.sooplive.com/${channelId}?mv_ext=1`;
   },
 
+  // SOOP 채팅은 아직 띄우지 않는다
+  buildChatUrl() {
+    return null;
+  },
+
   async fetchLiveStatus(channelId) {
     const url = `https://live.sooplive.com/afreeca/player_live_api.php?bjid=${channelId}`;
     const body = `bid=${channelId}&bno=&type=live&pwd=&player_type=html5&stream_type=common&quality=HD&mode=landing&from_api=0&is_revive=false`;

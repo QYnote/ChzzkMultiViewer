@@ -145,4 +145,12 @@ export default {
   'dash.manualWideHint': '영상 위에서 T 키를 눌러 와이드 화면으로 전환 후 클릭하여 닫기',
   'dash.refreshBtn': '↻ 새로고침',
   'dash.offline': '방송중이 아닙니다',
+
+  // 대시보드 · 채팅창
+  'dash.chat': '채팅창',
+  'dash.chatShow': '채팅창 보기',
+  'dash.chatShowTitle': '숨긴 채팅창을 오른쪽에 다시 띄웁니다',
+  'dash.chatChannel': '채팅을 볼 채널',
+  'dash.chatHide': '채팅창 숨기기',
+  'dash.chatNoSoop': 'SOOP 채팅은 아직 지원하지 않습니다',
 };

@@ -27,6 +27,7 @@
 | [볼 채널 정하기](../Requirements/Functions/Channel-Selection.md) · [채널 모아 두기](../Requirements/Functions/Favorites.md) · [조합 보관](../Requirements/Functions/Saved-Lists.md) · [설정](../Requirements/Functions/Settings.md) | [Popup](Modules/Popup.md) · [Background](Modules/Background.md) |
 | [방송 칸 띄우기](../Requirements/Functions/Multiview/Stream-Cell.md) | [Dashboard](Modules/Dashboard.md) · [Background](Modules/Background.md) · [Platforms](Modules/Platforms.md) |
 | [칸 배치](../Requirements/Functions/Multiview/Layout.md) · [칸 조작](../Requirements/Functions/Multiview/Cell-Controls.md) | [Dashboard](Modules/Dashboard.md) |
+| [채팅창](../Requirements/Functions/Multiview/Chat.md) | [Dashboard](Modules/Dashboard.md#6-채팅창) · [Platforms](Modules/Platforms.md) · [Background](Modules/Background.md) |
 | [자동 처리](../Requirements/Functions/Multiview/Automation.md) | [Dashboard](Modules/Dashboard.md) · [ContentScript](Modules/ContentScript.md) |
 | [외부 인터페이스](../Requirements/External-Interfaces/README.md) | [Platforms](Modules/Platforms.md) · [Background](Modules/Background.md) · [ContentScript](Modules/ContentScript.md) |
 | [데이터](../Requirements/Data.md) | [Popup](Modules/Popup.md) · [Dashboard](Modules/Dashboard.md) |

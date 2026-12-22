@@ -1,19 +1,22 @@
 // ── 배치 트리 (순수 계산, DOM을 건드리지 않는다) ──
 //
-// 화면은 칸을 재귀적으로 쪼개서 만든다. 칸은 세 종류다.
+// 화면은 칸을 재귀적으로 쪼개서 만든다. 칸은 네 종류다.
 //   나눔 칸: { type:'split', dir:'row'|'col', ratios:[...], children:[...] }
 //   방송 칸: { type:'cell', channelId:'...' }
 //   빈 칸:   { type:'empty', id:'empty:...' }
+//   채팅창:  { type:'chat' }  — 많아야 하나
 //
 // dir 'row' 는 좌우로 나눈 것, 'col' 은 위아래로 나눈 것이다.
 // ratios 는 합이 1인 비율이라 창 크기가 바뀌어도 배치가 그대로 유지된다.
 //
-// 방송 칸과 빈 칸은 더 쪼개지지 않는 끝 칸이다. 끝 칸은 열쇠 하나로 가리킨다.
-// 방송 칸은 채널 ID, 빈 칸은 'empty:'로 시작하는 ID다. 채널 ID에는 ':'가 들어가지 않으므로
-// 둘이 겹치지 않는다.
+// 방송 칸 · 빈 칸 · 채팅창은 더 쪼개지지 않는 끝 칸이다. 끝 칸은 열쇠 하나로 가리킨다.
+// 방송 칸은 채널 ID, 빈 칸은 'empty:'로 시작하는 ID, 채팅창은 'chat:'이다. 채널 ID에는 ':'가
+// 들어가지 않으므로 서로 겹치지 않는다.
 
 export const LAYOUT_MIN_PX = 80;    // 칸 하나가 가질 수 있는 최소 크기
 const EMPTY_ID_PREFIX = 'empty:';
+export const LAYOUT_CHAT_KEY = 'chat:';   // 채팅창을 가리키는 열쇠
+const CHAT_FIRST_WIDTH_PX = 350;          // 채팅창의 처음 너비. 대시보드 폭의 절반은 넘지 않는다
 
 function makeLayoutCell(channelId) {
   return { type: 'cell', channelId };
@@ -24,11 +27,12 @@ function makeLayoutEmpty() {
 }
 
 function isLayoutLeaf(node) {
-  return node.type === 'cell' || node.type === 'empty';
+  return node.type === 'cell' || node.type === 'empty' || node.type === 'chat';
 }
 
 function layoutLeafKey(node) {
-  return node.type === 'cell' ? node.channelId : node.id;
+  if (node.type === 'cell') return node.channelId;
+  return node.type === 'chat' ? LAYOUT_CHAT_KEY : node.id;
 }
 
 function makeLayoutSplit(dir, children, ratios) {
@@ -71,21 +75,31 @@ function createAutoLayout(channelIds) {
 // ── 저장된 값이 배치 트리 모양인지 확인 ──
 // 저장소가 손상되었거나 옛 버전 값이 남아 있을 때 그대로 쓰면 화면이 깨진다.
 export function isValidLayout(node) {
+  return isValidLayoutNode(node) && countLayoutChats(node) <= 1;
+}
+
+function isValidLayoutNode(node) {
   if (!node || typeof node !== 'object') return false;
   if (node.type === 'cell') return typeof node.channelId === 'string' && node.channelId.length > 0;
   if (node.type === 'empty') return typeof node.id === 'string' && node.id.startsWith(EMPTY_ID_PREFIX);
+  if (node.type === 'chat') return true;
   if (node.type !== 'split') return false;
   if (node.dir !== 'row' && node.dir !== 'col') return false;
   if (!Array.isArray(node.children) || !Array.isArray(node.ratios)) return false;
   if (node.children.length < 2 || node.children.length !== node.ratios.length) return false;
   if (node.ratios.some(r => typeof r !== 'number' || !(r > 0))) return false;
-  return node.children.every(isValidLayout);
+  return node.children.every(isValidLayoutNode);
 }
 
-// ── 트리에 들어 있는 채널 목록 (빈 칸은 빼고) ──
+function countLayoutChats(node) {
+  if (isLayoutLeaf(node)) return node.type === 'chat' ? 1 : 0;
+  return node.children.reduce((sum, child) => sum + countLayoutChats(child), 0);
+}
+
+// ── 트리에 들어 있는 채널 목록 (빈 칸과 채팅창은 빼고) ──
 function collectLayoutChannelIds(node, out) {
   const result = out || [];
-  if (!node || node.type === 'empty') return result;
+  if (!node || node.type === 'empty' || node.type === 'chat') return result;
   if (node.type === 'cell') { result.push(node.channelId); return result; }
   node.children.forEach(child => collectLayoutChannelIds(child, result));
   return result;
@@ -94,7 +108,7 @@ function collectLayoutChannelIds(node, out) {
 // ── 트리에 들어 있는 빈 칸 ID 목록 ──
 export function collectLayoutEmptyIds(node, out) {
   const result = out || [];
-  if (!node || node.type === 'cell') return result;
+  if (!node || node.type === 'cell' || node.type === 'chat') return result;
   if (node.type === 'empty') { result.push(node.id); return result; }
   node.children.forEach(child => collectLayoutEmptyIds(child, result));
   return result;
@@ -111,7 +125,7 @@ function findLayoutLeaf(node, key) {
   return null;
 }
 
-// ── 끝 칸 하나를 트리에서 빼기 (방송 칸이면 채널 ID, 빈 칸이면 빈 칸 ID) ──
+// ── 끝 칸 하나를 열쇠로 찾아 트리에서 빼기 ──
 // 형제가 하나만 남으면 나눔 칸을 없애고 그 형제가 자리를 통째로 흡수한다.
 export function removeLayoutChannel(node, key) {
   if (!node) return null;
@@ -143,10 +157,12 @@ function replaceLayoutCell(node, key, replacement) {
 }
 
 // ── 가장 넓은 칸 찾기 ──
+// 새 칸을 넣으려고 쪼갤 칸을 고르는 데 쓴다. 채팅창은 저절로 쪼개지지 않으므로 뺀다.
 function findWidestLayoutCell(node, stageRect) {
   const { cells } = computeLayoutRects(node, stageRect);
   let target = null;
   for (const cell of cells) {
+    if (cell.node.type === 'chat') continue;
     if (!target || cell.w * cell.h > target.w * target.h) target = cell;
   }
   return target;
@@ -190,6 +206,59 @@ function removeLayoutEmpties(node) {
   return tree;
 }
 
+// ── 채팅창 ──
+export function hasLayoutChat(node) {
+  return !!findLayoutLeaf(node, LAYOUT_CHAT_KEY);
+}
+
+export function removeLayoutChat(node) {
+  return removeLayoutChannel(node, LAYOUT_CHAT_KEY);
+}
+
+// 채팅창의 처음 너비를 바탕 폭에 대한 비율로 돌려준다
+export function firstChatRatio(stageRect) {
+  return stageRect.w > 0 ? Math.min(CHAT_FIRST_WIDTH_PX / stageRect.w, 0.5) : 0.5;
+}
+
+// 채팅창을 대시보드의 왼쪽·오른쪽 끝에 전체 높이로 넣는다. 맨 바깥을 좌우로 나눠 넣으므로
+// 나머지 칸은 배치를 지킨 채 함께 좁아진다.
+// side — 'left' | 'right'
+export function addLayoutChat(node, side, ratio) {
+  if (!node) return null;
+  const chat = { type: 'chat' };
+  return side === 'left'
+    ? makeLayoutSplit('row', [chat, node], [ratio, 1 - ratio])
+    : makeLayoutSplit('row', [node, chat], [1 - ratio, ratio]);
+}
+
+// 채팅창이 전체 높이로 놓인 대시보드 끝 ('left' | 'right'). 그런 자리가 아니면 null.
+// 바깥에서부터 좌우 나눔만 따라가 만난 끝 칸은 위아래로 잘린 적이 없다.
+export function findLayoutChatEnd(node) {
+  const endLeaf = (pick) => {
+    let n = node;
+    while (n?.type === 'split' && n.dir === 'row') n = pick(n.children);
+    return n;
+  };
+  if (!node || isLayoutLeaf(node)) return null;
+  if (endLeaf(c => c[0])?.type === 'chat') return 'left';
+  if (endLeaf(c => c[c.length - 1])?.type === 'chat') return 'right';
+  return null;
+}
+
+// 채팅창을 대시보드 끝으로 옮기기. 이미 그 끝에 전체 높이로 있으면 그대로 둔다.
+export function moveLayoutChatToEnd(node, side, stageRect) {
+  if (findLayoutChatEnd(node) === side) return node;
+  const trimmed = removeLayoutChat(node);
+  return trimmed ? addLayoutChat(trimmed, side, firstChatRatio(stageRect)) : node;
+}
+
+// ── 채널 칸 닫기 ──
+// 채널 칸이 하나도 남지 않으면 보여 줄 채팅이 없으므로 채팅창도 뺀다. 빈 칸은 남는다.
+export function closeLayoutChannel(node, channelId) {
+  const tree = removeLayoutChannel(node, channelId);
+  return collectLayoutChannelIds(tree).length === 0 ? removeLayoutChat(tree) : tree;
+}
+
 // ── 들어 있는 채널이 같은지 (순서는 보지 않는다) ──
 export function hasSameLayoutChannels(idsA, idsB) {
   return idsA.length === idsB.length && idsA.every(id => idsB.includes(id));
@@ -197,8 +266,19 @@ export function hasSameLayoutChannels(idsA, idsB) {
 
 // ── 시청 목록과 배치 맞추기 ──
 // 목록이 배치와 다르면 빈 칸을 모두 없앤다. 그다음 목록에서 빠진 채널의 칸은 없애고,
-// 칸이 없는 채널은 새로 넣는다.
-export function syncLayoutWithList(node, channelIds, stageRect) {
+// 칸이 없는 채널은 새로 넣는다. 채팅창은 목록과 상관없이 showChat대로 있거나 없게 맞춘다.
+export function syncLayoutWithList(node, channelIds, stageRect, showChat) {
+  const cells = syncLayoutCells(showChat ? node : removeLayoutChat(node), channelIds, stageRect);
+  if (!showChat || !cells || hasLayoutChat(cells)) return cells;
+
+  // 남은 방송 칸이 없어 새로 깔았으면, 채팅창이 있던 대시보드 끝과 너비를 지킨다
+  const end = findLayoutChatEnd(node);
+  if (!end) return addLayoutChat(cells, 'right', firstChatRatio(stageRect));
+  const chat = computeLayoutRects(node, { x: 0, y: 0, w: 1, h: 1 }).cells.find(c => c.key === LAYOUT_CHAT_KEY);
+  return addLayoutChat(cells, end, chat.w);
+}
+
+function syncLayoutCells(node, channelIds, stageRect) {
   if (!node) return createAutoLayout(channelIds);
 
   let tree = hasSameLayoutChannels(collectLayoutChannelIds(node), channelIds)
@@ -209,7 +289,8 @@ export function syncLayoutWithList(node, channelIds, stageRect) {
   collectLayoutChannelIds(tree).forEach(id => {
     if (!channelIds.includes(id)) tree = removeLayoutChannel(tree, id);
   });
-  if (!tree) return createAutoLayout(channelIds);
+  // 채팅창만 남았을 때도 새로 깐다
+  if (collectLayoutChannelIds(tree).length === 0) return createAutoLayout(channelIds);
 
   channelIds.forEach(id => {
     if (!collectLayoutChannelIds(tree).includes(id)) {
@@ -262,7 +343,7 @@ export function moveLayoutChannel(node, sourceId, targetId, side) {
 }
 
 // ── 트리를 실제 좌표로 펼치기 ──
-// cells   — 끝 칸의 자리 { key, node, x, y, w, h }. key는 채널 ID 또는 빈 칸 ID
+// cells   — 끝 칸의 자리 { key, node, x, y, w, h }. key는 끝 칸의 열쇠
 // handles — 칸 사이 경계 { node, index, dir, x, y, len, total }
 //           node/index 는 "어느 나눔 칸의 몇 번째 경계인지"로, 드래그할 때 쓴다.
 export function computeLayoutRects(node, rect) {

@@ -1,0 +1,165 @@
+// ── 채팅창 ──
+//
+// 대시보드에 띄운 채널 중 하나의 채팅을 보여 주는 칸이다. 대시보드에 하나만 있다.
+// 고른 채널, 콤보박스에 늘어놓을 채널 목록, 숨김 여부의 주인이다.
+//
+// 배치 트리에 채팅창이 들고 나는 규칙은 배치 계산이 맡는다. 여기서는 트리에 채팅창이 있으면
+// 상자를 만들고 없으면 버린다. 상자는 한 번 만들면 자리만 옮길 뿐 다른 부모로 옮기지 않는다.
+//
+// 채팅 페이지는 치지직이 만든 화면을 그대로 띄운다. 방송 칸을 위한 처리(자동 동기화, 막힌 칸
+// 알아채기 등)는 방송 칸 상자만 돌아보므로 채팅창에는 닿지 않는다.
+
+import { stageEl } from './dom.js';
+import { getCellBox, setChatBox, deleteChatBox } from './cell-boxes.js';
+import {
+  LAYOUT_CHAT_KEY, hasLayoutChat, addLayoutChat, removeLayoutChat, firstChatRatio
+} from './layout-tree.js';
+import { getLayoutTree, commitLayout, getStageRect, onLayoutReplaced } from './layout-view.js';
+import { startCellDrag } from './layout-drag.js';
+import { getPlatform } from '../platforms/index.js';
+import { setText, applyI18n } from '../shared/i18n.js';
+
+// v3.0.0 전의 버전이 남긴 'dashboardChatHidden'은 지금과 다른 채팅창의 기록이라 읽지 않는다
+const HIDDEN_KEY = 'dashboardChatPanelHidden';
+
+const showBtn = document.getElementById('btn-show-chat');
+
+let hidden     = false;
+let channels   = [];     // 콤보박스에 늘어놓을 채널 { channelId, name, platform }. 시청 목록 순서
+let selectedId = null;   // 고른 채널. 저장하지 않으므로 대시보드를 열면 첫 채널부터 시작한다
+
+// ── 숨김 여부 ──
+export function readChatHidden(callback) {
+  chrome.storage.local.get([HIDDEN_KEY], (result) => {
+    hidden = result[HIDDEN_KEY] === true;
+    callback();
+  });
+}
+
+export function isChatHidden() {
+  return hidden;
+}
+
+function setHidden(value) {
+  hidden = value;
+  chrome.storage.local.set({ [HIDDEN_KEY]: value });
+  updateShowButton();
+}
+
+function hideChat() {
+  setHidden(true);
+  commitLayout(removeLayoutChat(getLayoutTree()));
+}
+
+// 숨기기 전 자리가 아니라 늘 오른쪽 전체 높이로 돌아온다
+function showChat() {
+  const tree = getLayoutTree();
+  if (channels.length === 0 || !tree) return;
+  setHidden(false);
+  commitLayout(addLayoutChat(tree, 'right', firstChatRatio(getStageRect())));
+}
+
+function updateShowButton() {
+  showBtn.hidden   = !hidden;
+  showBtn.disabled = channels.length === 0;
+}
+
+// ── 채널 목록 ──
+// 고른 채널이 목록에서 빠졌을 때만 첫 채널로 바꾼다. 그대로면 채팅을 다시 읽지 않는다.
+export function setChatChannels(list) {
+  channels = list.map(({ channelId, name, platform }) => ({ channelId, name, platform: platform || 'chzzk' }));
+  if (!channels.some(c => c.channelId === selectedId)) selectedId = channels[0]?.channelId ?? null;
+
+  updateShowButton();
+  const box = getCellBox(LAYOUT_CHAT_KEY);
+  if (!box) return;
+  fillChannelOptions(box);
+  showSelectedChat(box);
+}
+
+// 시청 목록의 순서만 바뀌었을 때
+export function orderChatChannels(channelIds) {
+  setChatChannels([...channels].sort(
+    (a, b) => channelIds.indexOf(a.channelId) - channelIds.indexOf(b.channelId)));
+}
+
+export function removeChatChannel(channelId) {
+  setChatChannels(channels.filter(c => c.channelId !== channelId));
+}
+
+// ── 채팅창 상자 만들기 ──
+function createChatBox() {
+  const box = document.createElement('div');
+  box.className = 'cell-box is-chat';
+  // 자리가 정해지기 전까지는 감춰 둔다. 배치를 계산한 뒤 배치 반영이 펼친다.
+  box.style.display = 'none';
+  box.innerHTML = `
+    <div class="chat-bar">
+      <button class="cell-tool-btn btn-cell-grab" data-i18n-title="dash.grab">⠿</button>
+      <select class="chat-channel" data-i18n-title="dash.chatChannel"></select>
+      <button class="cell-tool-btn btn-chat-hide" data-i18n-title="dash.chatHide">–</button>
+    </div>
+    <iframe class="chat-frame" hidden></iframe>
+    <div class="chat-notice" hidden></div>
+  `;
+  applyI18n(box);
+  setText(box.querySelector('.chat-notice'), 'dash.chatNoSoop');
+
+  box.querySelector('.btn-cell-grab').addEventListener('mousedown', (e) => startCellDrag(e, LAYOUT_CHAT_KEY));
+  box.querySelector('.btn-chat-hide').addEventListener('click', hideChat);
+  box.querySelector('.chat-channel').addEventListener('change', (e) => {
+    selectedId = e.target.value;
+    showSelectedChat(box);
+  });
+
+  fillChannelOptions(box);
+  showSelectedChat(box);
+  return box;
+}
+
+// 한 스트리머가 두 플랫폼에 있으면 이름이 같으므로 플랫폼도 적는다. 플랫폼 이름은 모든 언어에서 같다
+function fillChannelOptions(box) {
+  const select = box.querySelector('.chat-channel');
+  select.replaceChildren(...channels.map(c => {
+    const option = document.createElement('option');
+    option.value = c.channelId;
+    option.textContent = `${c.name} (${c.platform === 'soop' ? 'SOOP' : 'CHZZK'})`;
+    return option;
+  }));
+  if (selectedId) select.value = selectedId;
+}
+
+// ── 고른 채널의 채팅 띄우기 ──
+// 채팅 주소가 없는 플랫폼이면 안내를 보여 준다. 이미 떠 있는 채널이면 다시 읽지 않는다.
+function showSelectedChat(box) {
+  const channel = channels.find(c => c.channelId === selectedId);
+  if (!channel) return;   // 채널이 하나도 없으면 곧이어 배치에서 채팅창이 빠진다
+
+  const frame = box.querySelector('.chat-frame');
+  const url   = getPlatform(channel.platform).buildChatUrl(channel.channelId);
+  frame.hidden = !url;
+  box.querySelector('.chat-notice').hidden = !!url;
+
+  if (!url) frame.removeAttribute('src');
+  else if (frame.getAttribute('src') !== url) frame.src = url;
+}
+
+// ── 트리와 상자 맞추기 ──
+function syncChatBox() {
+  const box = getCellBox(LAYOUT_CHAT_KEY);
+  if (hasLayoutChat(getLayoutTree())) {
+    if (box) return;
+    const created = createChatBox();
+    setChatBox(LAYOUT_CHAT_KEY, created);
+    stageEl.appendChild(created);
+  } else if (box) {
+    box.remove();
+    deleteChatBox(LAYOUT_CHAT_KEY);
+  }
+}
+
+// ── 시작 ──
+export function initChatPanel() {
+  onLayoutReplaced(syncChatBox);
+  showBtn.addEventListener('click', showChat);
+}
