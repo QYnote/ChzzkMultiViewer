@@ -214,7 +214,12 @@
     observer.observe(document.documentElement, { childList: true, subtree: true });
     setTimeout(() => observer.disconnect(), 15000);
 
-    setInterval(skipAdIfPossible, 500);
+    // 광고는 칸이 열려 있는 동안 언제든 나오므로 위 감시가 끝난 뒤에도 계속 본다.
+    // 광고가 끝난 것을 알아야 다음 광고를 다시 누를 수 있어, 상태 확인을 먼저 한다.
+    setInterval(() => {
+      reportAdState();
+      skipAdIfPossible();
+    }, 500);
   }
 
   if (document.readyState === 'loading') {
