@@ -152,40 +152,6 @@
     if (btn) btn.click();
   }
 
-  // ── 치지직 광고차단 안내 창의 확인 누르기 ──
-  // 창은 지우지 않고 버튼만 누른다. 지우면 치지직은 창이 떠 있는 줄 알고 방송을 멈춰 둘 수 있다.
-  // 눌러도 닫히지 않으면 1초 간격으로 모두 5번까지만 누른다. 창이 닫히면 횟수를 처음부터 센다.
-  const NOTICE_PRESS_LIMIT = 5;
-  const NOTICE_PRESS_GAP   = 900; // 0.5초마다 도는 확인이 조금 일찍 돌아도 1초 간격이 지켜지게 1초보다 짧게 둔다
-  let noticePresses   = 0;
-  let noticePressedAt = 0;
-
-  // 문구의 띄어쓰기와 조사가 자료마다 달라, 띄어쓰기를 빼고 꼭 들어가는 말만 본다
-  function findAdblockNotice() {
-    return [...document.querySelectorAll('[role="alertdialog"]')].find(el => {
-      const text = el.textContent.replace(/\s/g, '');
-      return text.includes('광고차단프로그램') && text.includes('사용중')
-        && el.checkVisibility({ visibilityProperty: true });
-    });
-  }
-
-  function confirmAdblockNotice() {
-    if (isSoop) return;
-    const notice = findAdblockNotice();
-    if (!notice) {
-      noticePresses = 0;
-      noticePressedAt = 0;
-      return;
-    }
-    if (noticePresses >= NOTICE_PRESS_LIMIT) return;
-    if (Date.now() - noticePressedAt < NOTICE_PRESS_GAP) return;
-    const btn = [...notice.querySelectorAll('button')].find(b => b.textContent.trim() === '확인');
-    if (!btn) return;
-    noticePresses++;
-    noticePressedAt = Date.now();
-    btn.click();
-  }
-
   // ── SOOP 채팅 영역 자동 닫기 ──
   function collapseSoopChat() {
     if (!isSoop) return;
@@ -249,7 +215,6 @@
     setTimeout(() => observer.disconnect(), 15000);
 
     setInterval(skipAdIfPossible, 500);
-    setInterval(confirmAdblockNotice, 500);
   }
 
   if (document.readyState === 'loading') {
