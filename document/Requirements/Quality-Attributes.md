@@ -19,6 +19,7 @@
 | 빈 칸 넣기·닫기 | 방송 화면을 다시 읽지 않는다 — [빈 칸](Functions/Multiview/Layout.md#5-빈-칸) |
 | 채팅창 옮기기 · 크기 조절 · 숨기기 · 다시 보기 · 채널 고르기 | 방송 화면을 다시 읽지 않는다 — [채팅창](Functions/Multiview/Chat.md) |
 | 채팅창이나 다른 칸을 옮기거나 크기를 바꿈 | 보던 채팅도 다시 읽지 않는다 |
+| 채팅창에서 SOOP 채팅을 열거나 닫음 | 방송 화면을 다시 읽지 않고, 새 창이나 새 탭도 띄우지 않는다 — [SOOP 채팅](Functions/Multiview/Chat.md#62-soop) |
 | 설정을 바꿈 | 새로고침 없이 반영한다 |
 | 막 열린 칸 | 잘못 잰 딜레이로 다시 읽지 않는다 — [자동 동기화](Functions/Multiview/Automation.md#3-자동-동기화) |
 
