@@ -6,11 +6,12 @@
 // 배치 트리에 채팅창이 들고 나는 규칙은 배치 계산이 맡는다. 여기서는 트리에 채팅창이 있으면
 // 상자를 만들고 없으면 버린다. 상자는 한 번 만들면 자리만 옮길 뿐 다른 부모로 옮기지 않는다.
 //
-// 채팅 페이지는 치지직이 만든 화면을 그대로 띄운다. 방송 칸을 위한 처리(자동 동기화, 막힌 칸
+// 채팅 페이지는 플랫폼이 만든 화면을 그대로 띄운다. 치지직은 주소를 넣으면 뜨고, SOOP은 그 채널의
+// 방송 칸이 열어 줘야 떠서 칸이 재생될 때까지 안내를 보여 준다. 방송 칸을 위한 처리(자동 동기화, 막힌 칸
 // 알아채기 등)는 방송 칸 상자만 돌아보므로 채팅창에는 닿지 않는다.
 
 import { stageEl } from './dom.js';
-import { getCellBox, setChatBox, deleteChatBox } from './cell-boxes.js';
+import { getCellBox, getChannelBox, setChatBox, deleteChatBox } from './cell-boxes.js';
 import {
   LAYOUT_CHAT_KEY, hasLayoutChat, addLayoutChat, removeLayoutChat, firstChatRatio
 } from './layout-tree.js';
@@ -22,11 +23,17 @@ import { setText, applyI18n } from '../shared/i18n.js';
 // v3.0.0 전의 버전이 남긴 'dashboardChatHidden'은 지금과 다른 채팅창의 기록이라 읽지 않는다
 const HIDDEN_KEY = 'dashboardChatPanelHidden';
 
+const FRAME_NAME = 'mvChatFrame';   // 방송 칸이 채팅을 열 자리를 찾는 이름
+
 const showBtn = document.getElementById('btn-show-chat');
 
 let hidden     = false;
 let channels   = [];     // 콤보박스에 늘어놓을 채널 { channelId, name, platform }. 시청 목록 순서
 let selectedId = null;   // 고른 채널. 저장하지 않으므로 대시보드를 열면 첫 채널부터 시작한다
+
+// 방송 칸이 여는 채팅(SOOP)이 어디까지 왔는지 { channelId, step }. 치지직이면 null
+//   'preparing' 자리를 잡아 둘 페이지를 읽는 중 → 'ready' 열 수 있음 → 'opening' 방송 칸에 시킴 → 'open' 떠 있음
+let streamChat = null;
 
 // ── 숨김 여부 ──
 export function readChatHidden(callback) {
@@ -99,12 +106,12 @@ function createChatBox() {
       <select class="chat-channel" data-i18n-title="dash.chatChannel"></select>
       <button class="cell-tool-btn btn-chat-hide" data-i18n-title="dash.chatHide">–</button>
     </div>
-    <iframe class="chat-frame" hidden></iframe>
+    <iframe class="chat-frame" name="${FRAME_NAME}" hidden></iframe>
     <div class="chat-notice" hidden></div>
   `;
   applyI18n(box);
-  setText(box.querySelector('.chat-notice'), 'dash.chatNoSoop');
 
+  box.querySelector('.chat-frame').addEventListener('load', () => advanceStreamChat(box));
   box.querySelector('.btn-cell-grab').addEventListener('mousedown', (e) => startCellDrag(e, LAYOUT_CHAT_KEY));
   box.querySelector('.btn-chat-hide').addEventListener('click', hideChat);
   box.querySelector('.chat-channel').addEventListener('change', (e) => {
@@ -130,18 +137,63 @@ function fillChannelOptions(box) {
 }
 
 // ── 고른 채널의 채팅 띄우기 ──
-// 채팅 주소가 없는 플랫폼이면 안내를 보여 준다. 이미 떠 있는 채널이면 다시 읽지 않는다.
+// 이미 떠 있는 채널이면 다시 읽지 않는다.
 function showSelectedChat(box) {
   const channel = channels.find(c => c.channelId === selectedId);
   if (!channel) return;   // 채널이 하나도 없으면 곧이어 배치에서 채팅창이 빠진다
 
   const frame = box.querySelector('.chat-frame');
-  const url   = getPlatform(channel.platform).buildChatUrl(channel.channelId);
-  frame.hidden = !url;
-  box.querySelector('.chat-notice').hidden = !!url;
+  const { url, openedByStream } = getPlatform(channel.platform).buildChatSource(channel.channelId);
+  if (openedByStream) {
+    showStreamChat(box, frame, url);
+    return;
+  }
 
-  if (!url) frame.removeAttribute('src');
-  else if (frame.getAttribute('src') !== url) frame.src = url;
+  streamChat = null;
+  frame.hidden = false;
+  box.querySelector('.chat-notice').hidden = true;
+  if (frame.getAttribute('src') !== url) frame.src = url;
+}
+
+// ── 방송 칸이 여는 채팅 (SOOP) ──
+// 방송 칸을 다시 읽거나 비우면 떠 있던 채팅은 새 글을 받지 못하므로 처음부터 다시 연다.
+function showStreamChat(box, frame, holderUrl) {
+  const cell    = getChannelBox(selectedId);
+  const playing = !!cell?._isPlaying && !cell._isOffline;
+
+  const asked = streamChat?.step === 'opening' || streamChat?.step === 'open';
+  if (streamChat?.channelId !== selectedId || (asked && !playing)) {
+    streamChat = { channelId: selectedId, step: 'preparing' };
+    frame.src = holderUrl;
+  }
+
+  if (streamChat.step === 'ready' && playing) {
+    streamChat.step = 'opening';
+    cell._iframe.contentWindow.postMessage(
+      { type: 'chzzk-mv-open-chat', frameName: FRAME_NAME }, new URL(holderUrl).origin);
+  }
+
+  const notice = box.querySelector('.chat-notice');
+  frame.hidden  = streamChat.step !== 'open';
+  notice.hidden = !frame.hidden;
+  setText(notice, cell?._isOffline ? 'dash.chatOffline' : 'dash.chatWaiting');
+}
+
+// 채팅 자리에 페이지가 다 읽혔을 때. 자리를 잡아 둘 페이지였으면 이제 열 수 있고, 채팅이었으면 보여 준다
+function advanceStreamChat(box) {
+  if (streamChat?.step === 'preparing') streamChat.step = 'ready';
+  else if (streamChat?.step === 'opening') streamChat.step = 'open';
+  else return;
+  showSelectedChat(box);
+}
+
+// 방송 칸의 재생이 시작됐거나, 칸을 다시 읽거나 비워 재생 전으로 돌아갔을 때
+export function setStreamPlaying(cell, playing) {
+  if (playing && cell._isPlaying) return;   // 딜레이 소식은 1초마다 온다
+  cell._isPlaying = playing;
+
+  const box = getCellBox(LAYOUT_CHAT_KEY);
+  if (box && cell.dataset.channelId === selectedId) showSelectedChat(box);
 }
 
 // ── 트리와 상자 맞추기 ──
@@ -155,6 +207,7 @@ function syncChatBox() {
   } else if (box) {
     box.remove();
     deleteChatBox(LAYOUT_CHAT_KEY);
+    streamChat = null;
   }
 }
 

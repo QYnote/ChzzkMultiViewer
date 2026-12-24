@@ -92,7 +92,7 @@ graph LR
 source/
 ├── manifest.json          권한 선언, content_scripts 등록
 ├── background.js          [Background] 쿠키 주입 규칙, 끼워 넣기 제한 해제 규칙, 팔로잉·생방송 API fetch 대리
-├── content.js             [ContentScript · 격리 월드] 음소거로 시작(SOOP은 소리 버튼), 열림 알림, 딜레이 측정, 와이드 모드, 채팅 접기, 광고 건너뛰기
+├── content.js             [ContentScript · 격리 월드] 음소거로 시작(SOOP은 소리 버튼), 열림 알림, 딜레이 측정, 와이드 모드, 채팅 접기, 광고 건너뛰기, SOOP 채팅 열기
 ├── content-soop-main.js   [ContentScript · MAIN 월드] SOOP 로컬 앱 연결 요청 차단
 ├── shared/                [Popup·Dashboard 공용]
 │   ├── site-access.js     사이트 접근 권한 주소 모으기·확인
@@ -100,7 +100,7 @@ source/
 │   └── messages/          ko.js · en.js · ja.js — 언어별 번역 표 (열쇠가 셋 다 같아야 한다)
 ├── platforms/             [Platforms]
 │   ├── chzzk.js           치지직 어댑터 (생방송 상태, 프로필, 팔로잉, 방송·채팅 주소)
-│   ├── soop.js            SOOP 어댑터 (생방송 상태, 프로필, 팔로잉, 방송 주소. 채팅 주소는 아직 없음)
+│   ├── soop.js            SOOP 어댑터 (생방송 상태, 프로필, 팔로잉, 방송 주소, 채팅 자리를 잡아 둘 주소)
 │   └── index.js           어댑터 진입점 (getPlatform만 내놓는다)
 ├── popup.html             [Popup] 팝업 UI (시청목록 / 기타설정 2탭)
 ├── popup/                 (괄호 안은 Popup 문서의 부분 이름)

@@ -20,8 +20,8 @@ export const ChzzkAdapter = {
   },
 
   // 방송 화면과 달리 표시(mv_ext)를 붙이지 않는다. 붙이면 방송 화면용 스크립트가 채팅 페이지에서도 돈다.
-  buildChatUrl(channelId) {
-    return `https://chzzk.naver.com/live/${channelId}/chat`;
+  buildChatSource(channelId) {
+    return { url: `https://chzzk.naver.com/live/${channelId}/chat`, openedByStream: false };
   },
 
   async fetchLiveStatus(channelId) {

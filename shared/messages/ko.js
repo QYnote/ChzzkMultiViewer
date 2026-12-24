@@ -152,5 +152,6 @@ export default {
   'dash.chatShowTitle': '숨긴 채팅창을 오른쪽에 다시 띄웁니다',
   'dash.chatChannel': '채팅을 볼 채널',
   'dash.chatHide': '채팅창 숨기기',
-  'dash.chatNoSoop': 'SOOP 채팅은 아직 지원하지 않습니다',
+  'dash.chatWaiting': '방송이 재생되면 채팅이 나옵니다',
+  'dash.chatOffline': '방송이 꺼져 있어 채팅을 볼 수 없습니다',
 };

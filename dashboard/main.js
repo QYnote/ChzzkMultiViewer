@@ -9,7 +9,7 @@ import { applyAutoSync, applyProfileDisplay, handleLatencyReport } from './contr
 import { loadDashboard, reloadIfChannelsChanged } from './player.js';
 import { initLayoutResize } from './layout-view.js';
 import { initEmptyCells } from './empty-cell.js';
-import { initChatPanel } from './chat-panel.js';
+import { initChatPanel, setStreamPlaying } from './chat-panel.js';
 import { markPageOpened } from './block-check.js';
 import { resolveLanguage, setLanguage, applyI18n } from '../shared/i18n.js';
 
@@ -36,6 +36,7 @@ window.addEventListener('message', (e) => {
 
   if (data.type === 'chzzk-mv-page-open') {
     markPageOpened(box);
+    setStreamPlaying(box, false);
     return;
   }
 
@@ -54,6 +55,7 @@ window.addEventListener('message', (e) => {
 
   if (data.type === 'chzzk-mv-latency') {
     handleLatencyReport(box, data.v);
+    setStreamPlaying(box, true);   // 딜레이는 재생이 시작된 뒤부터 온다
     return;
   }
 });
