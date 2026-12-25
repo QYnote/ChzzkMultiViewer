@@ -1,9 +1,9 @@
 // ── 팔로잉 화면 ──
 // 치지직·SOOP 팔로잉 목록을 불러와 보여 주고, 즐겨찾기·시청 목록에 더한다.
 
-import { getFavoriteTree, addToFavoriteRoot, getCurrentViewList, addToCurrentView } from './storage.js';
+import { getFavoriteTree, addToFavoriteRoot, getCurrentViewList, addToCurrentView, SOOP_LIMIT } from './storage.js';
 import { collectAllChannelIds } from './favorite-model.js';
-import { setMiniButtonStyle } from './ui.js';
+import { showToast, setMiniButtonStyle } from './ui.js';
 import { t, setText } from '../shared/i18n.js';
 
 const btnLoadFollowing           = document.getElementById('btn-load-following');
@@ -132,8 +132,11 @@ function renderSoopFollowingList(streamerList) {
         btnAdd.disabled = inCurrent;
         btnAdd.addEventListener('click', () => {
           const isSame = s => s.channelId === channelId && s.platform === 'soop';
-          addToCurrentView({ channelId, name: channelName, platform: 'soop' }, isSame, (added) => {
-            if (!added) return;
+          addToCurrentView({ channelId, name: channelName, platform: 'soop' }, isSame, (added, soopFull) => {
+            if (!added) {
+              showToast(soopFull ? t('popup.soopLimit', { max: SOOP_LIMIT }) : t('popup.alreadyWatching'), 'error');
+              return;
+            }
             setText(btnAdd, 'popup.added');
             btnAdd.style.backgroundColor = '#bbb';
             btnAdd.disabled = true;

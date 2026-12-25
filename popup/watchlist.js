@@ -1,11 +1,12 @@
 // ── 시청 목록 화면 ──
 // 왼쪽 시청 목록과 채널 추가 화면의 직접 추가를 다룬다.
 
-import { addToFavoriteRoot, addToCurrentView, removeFromCurrentView } from './storage.js';
+import { addToFavoriteRoot, addToCurrentView, removeFromCurrentView, countSoop, SOOP_LIMIT } from './storage.js';
 import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
 import { t, setText, setTitle, setPlaceholder } from '../shared/i18n.js';
 
 const currentViewListDiv = document.getElementById('current-view-list');
+const soopNoticeEl       = document.getElementById('soop-notice');
 const bufferNoticeEl     = document.getElementById('buffer-notice');
 const inputChannelId     = document.getElementById('input-channel-id');
 const inputStreamerName  = document.getElementById('input-streamer-name');
@@ -27,6 +28,16 @@ export function renderWatchlist(list, favoriteList) {
   const container = currentViewListDiv;
   if (!container) return;
   container.innerHTML = '';
+
+  if (soopNoticeEl) {
+    const soopCount = countSoop(list);
+    soopNoticeEl.style.display = soopCount >= SOOP_LIMIT ? 'block' : 'none';
+    if (soopCount > SOOP_LIMIT) {
+      setText(soopNoticeEl, 'popup.soopOverNotice', { n: soopCount, max: SOOP_LIMIT, over: soopCount - SOOP_LIMIT });
+    } else {
+      setText(soopNoticeEl, 'popup.soopFullNotice', { max: SOOP_LIMIT });
+    }
+  }
 
   if (bufferNoticeEl) {
     bufferNoticeEl.style.display = list.length >= BUFFER_WARN_COUNT ? 'block' : 'none';
@@ -173,9 +184,9 @@ export function initWatchlistEvents(deps) {
     }
 
     const isSame = s => s.channelId === channelId && s.platform === platform;
-    addToCurrentView({ channelId, name, platform }, isSame, (added) => {
+    addToCurrentView({ channelId, name, platform }, isSame, (added, soopFull) => {
       if (!added) {
-        showToast(t('popup.alreadyWatching'), 'error');
+        showToast(soopFull ? t('popup.soopLimit', { max: SOOP_LIMIT }) : t('popup.alreadyWatching'), 'error');
         return;
       }
       showToast(t('popup.streamerAdded', { name }), 'success');

@@ -10,6 +10,8 @@ export default {
   'popup.openDashboard': '🖥️ 멀티뷰 대시보드 열기',
   'popup.watchTitle': '멀티뷰 표시 목록',
   'popup.saveCurrent': '＋ 현재 목록 저장',
+  'popup.soopFullNotice': '⚠️ SOOP 채널 {max}개를 모두 담았습니다. SOOP은 동시에 {max}개까지만 재생됩니다.',
+  'popup.soopOverNotice': '⚠️ SOOP 채널이 {n}개입니다. SOOP은 동시에 {max}개까지만 재생되므로 {over}개를 빼 주세요.',
   'popup.bufferNotice': '⚠️ 채널이 많아 네트워크 환경에 따라 버퍼링이 생길 수 있습니다.',
   'popup.watchEmpty': '등록된 시청 스트리머가 없습니다.',
   'popup.kindAdd': '채널 추가',
@@ -29,6 +31,7 @@ export default {
   'popup.chzzkIdLength': 'CHZZK 채널 ID는 32자리 문자열이어야 합니다.',
   'popup.soopIdChars': 'SOOP 채널 ID는 영문자와 숫자만 사용 가능합니다.',
   'popup.alreadyWatching': '이미 현재 시청 목록에 등록되어 있는 스트리머입니다.',
+  'popup.soopLimit': 'SOOP 채널은 {max}개까지만 담을 수 있습니다. 먼저 SOOP 채널을 빼 주세요.',
   'popup.streamerAdded': '{name} 스트리머가 시청 목록에 추가되었습니다.',
 
   // 팝업 · 시청 목록 항목
@@ -103,6 +106,7 @@ export default {
   'popup.noReadable': '읽을 수 있는 채널이 없습니다.',
   'popup.importHead': '받은 목록으로 덮어씁니다. (채널 {n}개)',
   'popup.importSkipped': '읽지 못한 줄 {n}개는 건너뜁니다.',
+  'popup.soopTrimmed': 'SOOP 채널은 앞의 {max}개만 불러옵니다. ({n}개는 빠집니다)',
   'popup.imported': '{n}개를 불러왔습니다.',
 
   // 팝업 · 기타설정

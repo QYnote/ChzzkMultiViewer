@@ -10,6 +10,8 @@ export default {
   'popup.openDashboard': '🖥️ Open Multiview Dashboard',
   'popup.watchTitle': 'Multiview Channels',
   'popup.saveCurrent': '＋ Save Current List',
+  'popup.soopFullNotice': '⚠️ You have {max} SOOP channels, the maximum. SOOP plays only {max} streams at once.',
+  'popup.soopOverNotice': '⚠️ You have {n} SOOP channels. SOOP plays only {max} streams at once, so please remove {over}.',
   'popup.bufferNotice': '⚠️ With many channels, buffering may occur depending on your network.',
   'popup.watchEmpty': 'No streamers added yet.',
   'popup.kindAdd': 'Add Channel',
@@ -29,6 +31,7 @@ export default {
   'popup.chzzkIdLength': 'A CHZZK channel ID must be 32 characters long.',
   'popup.soopIdChars': 'A SOOP channel ID may contain only letters and numbers.',
   'popup.alreadyWatching': 'This streamer is already in your watch list.',
+  'popup.soopLimit': 'You can add up to {max} SOOP channels. Remove a SOOP channel first.',
   'popup.streamerAdded': 'Added {name} to your watch list.',
 
   // Popup · watch list item
@@ -103,6 +106,7 @@ export default {
   'popup.noReadable': 'No readable channels found.',
   'popup.importHead': 'Replace your watch list with the received list ({n} channels).',
   'popup.importSkipped': '{n} unreadable lines will be skipped.',
+  'popup.soopTrimmed': 'Only the first {max} SOOP channels will be loaded ({n} left out).',
   'popup.imported': 'Loaded {n} channels.',
 
   // Popup · settings
