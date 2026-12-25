@@ -6,6 +6,7 @@ import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
 import { t, setText, setTitle, setPlaceholder } from '../shared/i18n.js';
 
 const currentViewListDiv = document.getElementById('current-view-list');
+const soopNoticeEl       = document.getElementById('soop-notice');
 const bufferNoticeEl     = document.getElementById('buffer-notice');
 const inputChannelId     = document.getElementById('input-channel-id');
 const inputStreamerName  = document.getElementById('input-streamer-name');
@@ -23,10 +24,19 @@ let refreshAll = () => {};
 // 이 수부터 안내를 보여준다.
 const BUFFER_WARN_COUNT = 6;
 
+// SOOP은 동시에 4개까지만 틀어 준다. SOOP 채널이 이 수에 이르면 안내를 보여준다.
+// 담는 것은 막지 않는다. 방송이 꺼진 채널도 센다.
+const SOOP_PLAY_LIMIT = 4;
+
 export function renderWatchlist(list, favoriteList) {
   const container = currentViewListDiv;
   if (!container) return;
   container.innerHTML = '';
+
+  if (soopNoticeEl) {
+    const soopCount = list.filter(s => s.platform === 'soop').length;
+    soopNoticeEl.style.display = soopCount >= SOOP_PLAY_LIMIT ? 'block' : 'none';
+  }
 
   if (bufferNoticeEl) {
     bufferNoticeEl.style.display = list.length >= BUFFER_WARN_COUNT ? 'block' : 'none';

@@ -160,7 +160,7 @@
     }
     #btn-save-current-list:hover { background: #f4faff; border-color: var(--clr-base); }
 
-    /* 채널이 많을 때만 목록 위에 나타나는 안내 */
+    /* 해당할 때만 목록 아래에 나타나는 안내 (SOOP 동시 재생 · 버퍼링) */
     .buffer-notice {
       display: none;
       font-size: 10px;
@@ -170,7 +170,7 @@
       border: 1px solid #faebcc;
       border-radius: 4px;
       padding: 4px 6px;
-      margin: 0 0 4px;
+      margin: 4px 0 0;
     }
     .list-container {
       background: #fff;
@@ -447,10 +447,11 @@
             <button id="btn-save-current-list" data-i18n="popup.saveCurrent">＋ 현재 목록 저장</button>
           </div>
           <div id="saved-list-form"></div>
-          <p class="buffer-notice" id="buffer-notice" data-i18n="popup.bufferNotice">⚠️ 채널이 많아 네트워크 환경에 따라 버퍼링이 생길 수 있습니다.</p>
           <div class="list-container" id="current-view-list">
             <p style="color:#999; text-align:center; margin-top:70px; font-size:12px;" data-i18n="popup.watchEmpty">등록된 시청 스트리머가 없습니다.</p>
           </div>
+          <p class="buffer-notice" id="soop-notice" data-i18n="popup.soopNotice">⚠️ SOOP 자체 제한으로 SOOP 방송은 동시에 4개까지만 재생됩니다.</p>
+          <p class="buffer-notice" id="buffer-notice" data-i18n="popup.bufferNotice">⚠️ 채널이 많아 네트워크 환경에 따라 버퍼링이 생길 수 있습니다.</p>
         </div>
 
         <!-- 오른쪽: 세 화면을 갈아끼운다 -->

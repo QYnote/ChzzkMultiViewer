@@ -22,7 +22,7 @@
 
 | 요구사항 요소 | 확인할 것 |
 |---|---|
-| [볼 채널 정하기](Requirements/Functions/Channel-Selection.md) | 직접 추가 · 팔로잉에서 추가 · 시청 목록 다루기 · 대시보드에 반영 · 사이트 접근 권한 안내 — 각 기대 동작 표 |
+| [볼 채널 정하기](Requirements/Functions/Channel-Selection.md) | 직접 추가 · 팔로잉에서 추가 · 시청 목록 다루기 · 대시보드에 반영 · 사이트 접근 권한 안내 · SOOP 동시 재생 안내 — 각 기대 동작 표. SOOP 동시 재생 안내의 글은 세 언어로 본다 |
 | [채널 모아 두기](Requirements/Functions/Favorites.md) | 기대 동작 표 |
 | [조합 보관·주고받기](Requirements/Functions/Saved-Lists.md) | 저장된 목록 · 공유 글 — 각 기대 동작 표 |
 | [방송 칸 띄우기](Requirements/Functions/Multiview/Stream-Cell.md) | 로그인 상태 · 끼워 넣기 제한 대응 · 그래도 막혔을 때 · 좁은 칸 축소 · 방송 꺼짐 표시 — 각 기대 동작 표 |

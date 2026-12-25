@@ -10,6 +10,7 @@ export default {
   'popup.openDashboard': '🖥️ 멀티뷰 대시보드 열기',
   'popup.watchTitle': '멀티뷰 표시 목록',
   'popup.saveCurrent': '＋ 현재 목록 저장',
+  'popup.soopNotice': '⚠️ SOOP 자체 제한으로 SOOP 방송은 동시에 4개까지만 재생됩니다.',
   'popup.bufferNotice': '⚠️ 채널이 많아 네트워크 환경에 따라 버퍼링이 생길 수 있습니다.',
   'popup.watchEmpty': '등록된 시청 스트리머가 없습니다.',
   'popup.kindAdd': '채널 추가',

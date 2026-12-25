@@ -10,6 +10,7 @@ export default {
   'popup.openDashboard': '🖥️ Open Multiview Dashboard',
   'popup.watchTitle': 'Multiview Channels',
   'popup.saveCurrent': '＋ Save Current List',
+  'popup.soopNotice': '⚠️ Due to SOOP\'s own limit, only 4 SOOP streams can play at once.',
   'popup.bufferNotice': '⚠️ With many channels, buffering may occur depending on your network.',
   'popup.watchEmpty': 'No streamers added yet.',
   'popup.kindAdd': 'Add Channel',

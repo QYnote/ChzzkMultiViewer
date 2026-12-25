@@ -10,6 +10,7 @@ export default {
   'popup.openDashboard': '🖥️ マルチビューダッシュボードを開く',
   'popup.watchTitle': 'マルチビュー表示リスト',
   'popup.saveCurrent': '＋ 現在のリストを保存',
+  'popup.soopNotice': '⚠️ SOOP側の制限により、SOOPの配信は同時に4つまでしか再生されません。',
   'popup.bufferNotice': '⚠️ チャンネルが多いと、ネットワーク環境によってバッファリングが発生することがあります。',
   'popup.watchEmpty': '登録された配信者がいません。',
   'popup.kindAdd': 'チャンネル追加',
