@@ -5,7 +5,7 @@
 
 import { findChannelBoxByWindow, forEachChannelBox } from './cell-boxes.js';
 import { createManualWideNotice } from './notices.js';
-import { applyAutoSync, applyProfileDisplay, handleLatencyReport } from './control.js';
+import { applyAutoSync, applyProfileDisplay, handleLatencyReport, handleStoppedReport } from './control.js';
 import { loadDashboard, reloadIfChannelsChanged } from './player.js';
 import { initLayoutResize } from './layout-view.js';
 import { initEmptyCells } from './empty-cell.js';
@@ -50,6 +50,11 @@ window.addEventListener('message', (e) => {
 
   if (data.type === 'chzzk-mv-ad') {
     if (box._iframe) box._iframe._isAd = data.isAd;
+    return;
+  }
+
+  if (data.type === 'chzzk-mv-stopped') {
+    handleStoppedReport(box);
     return;
   }
 
