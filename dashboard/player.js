@@ -208,12 +208,14 @@ function createChannelBox(streamer) {
 function removeChannelFromDashboard(channelId) {
   chrome.storage.local.get(['currentViewList'], (result) => {
     const list = (result.currentViewList || []).filter(s => s.channelId !== channelId);
-    loadedViewList = list.map(s => s.channelId);
+    // 저장된 목록에는 팝업에서 바꾸고 아직 반영하지 않은 채널이 섞여 있을 수 있다.
+    // 그 목록으로 덮어쓰면 다음에 대시보드를 열 때 바뀐 것이 없다고 보므로, 닫은 채널만 뺀다.
+    loadedViewList = loadedViewList.filter(id => id !== channelId);
 
     chrome.storage.local.set({ currentViewList: list }, () => {
       getChannelBox(channelId)?.remove();
       deleteChannelBox(channelId);
-      streamerCountEl.textContent = list.length;
+      streamerCountEl.textContent = loadedViewList.length;
 
       updateAddEmptyButton();
       removeChatChannel(channelId);

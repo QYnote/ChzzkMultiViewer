@@ -6,7 +6,7 @@ import {
   removeItemFromTree, extractFolderFromTree, removeFolderFromTree
 } from './favorite-model.js';
 import { saveFavoriteTree, addToCurrentView } from './storage.js';
-import { showToast, setMiniButtonStyle } from './ui.js';
+import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
 import { renderWatchlist } from './watchlist.js';
 import { t, setText } from '../shared/i18n.js';
 
@@ -138,25 +138,8 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
   nameEl.style.cssText = 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
   nameEl.textContent = item.name;
 
-  const liveBadge = document.createElement('span');
-  liveBadge.style.cssText = 'font-size:9px; padding:1px 4px; border-radius:3px; font-weight:bold; flex-shrink:0; visibility:hidden;';
-  liveBadge.textContent = 'OFF';
   const itemPlatform = item.platform || (/^[0-9a-f]{32}$/i.test(item.channelId) ? 'chzzk' : 'soop');
-  chrome.runtime.sendMessage({ action: 'fetchChannelLiveStatus', channelId: item.channelId, platform: itemPlatform }, (response) => {
-    if (!response?.success || response.openLive == null) return;
-    liveBadge.style.visibility = 'visible';
-    if (response.openLive) {
-      liveBadge.textContent = 'LIVE';
-      liveBadge.style.background = '#e50914';
-      liveBadge.style.color = '#fff';
-    } else {
-      liveBadge.textContent = 'OFF';
-      liveBadge.style.background = '#e1e4e6';
-      liveBadge.style.color = '#767c82';
-    }
-  });
-
-  left.appendChild(liveBadge);
+  left.appendChild(createLiveBadge(item.channelId, itemPlatform));
   left.appendChild(nameEl);
 
   const btnGroup = document.createElement('div');
