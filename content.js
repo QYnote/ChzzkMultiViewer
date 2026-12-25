@@ -66,16 +66,18 @@
   // ── 플랫폼 감지 ──
   const isSoop = window.location.hostname === 'play.sooplive.com';
 
-  // ── SOOP 채팅 열기 ──
-  // SOOP 채팅 페이지는 방송 페이지가 열어 줘야 돌아서, 대시보드가 시키면 여기서 연다.
+  // ── 대시보드의 지시 (SOOP) ──
   // 다른 사이트가 방송 화면을 끼워 넣고 흉내 낼 수 있으므로 이 확장의 대시보드가 보낸 것만 받는다.
   const dashboardOrigin = new URL(chrome.runtime.getURL('')).origin;
 
   window.addEventListener('message', (e) => {
     if (!isSoop || e.source !== window.parent || e.origin !== dashboardOrigin) return;
     if (e.data?.type === 'chzzk-mv-open-chat') openSoopChat(e.data.frameName);
+    if (e.data?.type === 'chzzk-mv-catch-up') catchUpSoop();
   });
 
+  // ── SOOP 채팅 열기 ──
+  // SOOP 채팅 페이지는 방송 페이지가 열어 줘야 돌아서, 대시보드가 시키면 여기서 연다.
   function openSoopChat(frameName) {
     const [, channelId, broadcastNo] = window.location.pathname.match(/^\/([^/]+)\/(\d+)/) || [];
     if (!broadcastNo) return;
@@ -88,6 +90,29 @@
       return;
     }
     window.open(`https://play.sooplive.com/${channelId}/${broadcastNo}?vtype=chat`, frameName);
+  }
+
+  // ── SOOP 따라잡기 ──
+  // SOOP은 다시 읽으면 광고가 또 나오므로, 페이지는 그대로 두고 재생 위치만 앞으로 옮긴다.
+  // ⚠️ 방송 끝(seekable)이 아니라 받아 둔 영상의 끝(buffered)을 기준으로 삼는다. 방송 끝은 아직
+  //    받지 않았거나 실제로는 없는 자리일 수 있어, 그쪽으로 옮기면 재생이 멈춘다.
+  const CATCH_UP_BEHIND   = 6;   // 받아 둔 끝에서 이만큼 앞(초). SOOP이 스스로 잡는 자리와 같다
+  const CATCH_UP_MIN_GAIN = 3;   // 이보다 적게 당겨지면 옮기지 않는다(초)
+
+  function catchUpSoop() {
+    const v = document.getElementById('livePlayer');
+    if (!v || v.paused || isAdPlaying() || v.buffered.length === 0) return;
+    const last   = v.buffered.length - 1;
+    const target = Math.max(v.buffered.end(last) - CATCH_UP_BEHIND, v.buffered.start(last));
+    if (target - v.currentTime >= CATCH_UP_MIN_GAIN) v.currentTime = target;
+  }
+
+  // ── SOOP 정지 상태 알리기 ──
+  // 정지하면 영상 신호가 끊긴다. 대시보드가 신호 없음으로 보고 다시 읽지 않도록 정지해 있는 동안 계속 알린다.
+  // 비밀번호를 기다리거나 동시 시청 제한으로 멈춘 칸도 재생 버튼이 같은 모양이다.
+  function reportSoopStopped() {
+    if (!isSoop || !document.querySelector('#play.play')) return;
+    window.parent.postMessage({ type: 'chzzk-mv-stopped' }, '*');
   }
 
   // ── SOOP 소리 버튼으로 음소거 ──
@@ -192,10 +217,15 @@
   let lastAdState = null;
   let adSkipAttempted = false;
 
-  function reportAdState() {
-    const isAd = isSoop
-      ? !!document.getElementById('da_btn_skip')
+  // SOOP의 건너뛰기 버튼은 광고가 없어도 숨은 채 늘 있으므로, 광고 동안에만 있는 광고 영상을 본다
+  function isAdPlaying() {
+    return isSoop
+      ? !!document.getElementById('da_video')
       : !!document.querySelector('[data-role="skipInfo"]');
+  }
+
+  function reportAdState() {
+    const isAd = isAdPlaying();
     if (isAd !== lastAdState) {
       lastAdState = isAd;
       if (!isAd) adSkipAttempted = false;
@@ -204,14 +234,17 @@
   }
 
   function skipAdIfPossible() {
-    if (adSkipAttempted) return;
     if (isSoop) {
       const btn = document.querySelector('#da_btn_skip.skip_on');
-      if (btn && btn.style.display !== 'none') {
+      const pressable = !!btn && btn.style.display !== 'none';
+      // 광고가 연달아 나오면 광고 끝을 못 볼 수 있어, 버튼을 누를 수 없게 된 것으로도 다음 광고를 준비한다
+      if (!pressable) adSkipAttempted = false;
+      else if (!adSkipAttempted) {
         adSkipAttempted = true;
         btn.click();
       }
     } else {
+      if (adSkipAttempted) return;
       const btn = document.querySelector('[data-role="skipBtn"]:not(.hide)');
       if (btn) {
         adSkipAttempted = true;
@@ -243,6 +276,7 @@
     setInterval(() => {
       reportAdState();
       skipAdIfPossible();
+      reportSoopStopped();
     }, 500);
   }
 
