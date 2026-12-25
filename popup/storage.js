@@ -39,31 +39,13 @@ export function getCurrentViewList(callback) {
   });
 }
 
-// ── SOOP 채널 수 제한 ──
-// SOOP은 한 번에 4개까지만 틀어 준다. 그래서 시청 목록에도 SOOP 채널을 이만큼만 담는다.
-// 방송이 꺼진 채널도 센다. 이 제한이 없던 버전에서 더 담아 둔 목록은 줄이지 않는다.
-export const SOOP_LIMIT = 4;
-
-export function countSoop(list) {
-  return list.filter(s => s.platform === 'soop').length;
-}
-
-// 목록을 통째로 바꿀 때 쓴다. 순서대로 SOOP은 앞의 것만 남기고, 빠진 수를 함께 준다.
-export function trimToSoopLimit(channels) {
-  let soop = 0;
-  const kept = channels.filter(ch => ch.platform !== 'soop' || ++soop <= SOOP_LIMIT);
-  return { channels: kept, dropped: channels.length - kept.length };
-}
-
 // ── 시청 목록에 채널 하나 더하기 ──
-// 이미 있다고 볼 기준이 부르는 곳마다 달라서 함께 받는다. callback에는 더했는지와,
-// 더하지 않은 까닭이 SOOP 한도인지를 준다.
+// 이미 있다고 볼 기준이 부르는 곳마다 달라서 함께 받는다. callback에는 더했는지를 준다.
 export function addToCurrentView(channel, isSame, callback) {
   getCurrentViewList((list) => {
-    if (list.some(isSame)) { callback(false, false); return; }
-    if (channel.platform === 'soop' && countSoop(list) >= SOOP_LIMIT) { callback(false, true); return; }
+    if (list.some(isSame)) { callback(false); return; }
     list.push(channel);
-    chrome.storage.local.set({ currentViewList: list }, () => callback(true, false));
+    chrome.storage.local.set({ currentViewList: list }, () => callback(true));
   });
 }
 

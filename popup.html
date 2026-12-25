@@ -120,7 +120,7 @@
       gap: 8px;
       margin-top: 8px;
     }
-    /* 좌우 칸의 높이를 고정한다. 저장 폼이나 목록 위 안내가 나타나면 목록이 그만큼
+    /* 좌우 칸의 높이를 고정한다. 저장 폼이나 버퍼 안내가 나타나면 목록이 그만큼
        줄어들 뿐, 팝업 전체 높이는 변하지 않는다. 팝업은 600px를 넘을 수 없다. */
     .watch-column {
       flex: 1;
@@ -160,7 +160,7 @@
     }
     #btn-save-current-list:hover { background: #f4faff; border-color: var(--clr-base); }
 
-    /* 해당할 때만 목록 위에 나타나는 안내 (SOOP 한도 · 버퍼링) */
+    /* 해당할 때만 목록 위에 나타나는 안내 (SOOP 동시 재생 · 버퍼링) */
     .buffer-notice {
       display: none;
       font-size: 10px;
@@ -447,7 +447,7 @@
             <button id="btn-save-current-list" data-i18n="popup.saveCurrent">＋ 현재 목록 저장</button>
           </div>
           <div id="saved-list-form"></div>
-          <p class="buffer-notice" id="soop-notice"></p>
+          <p class="buffer-notice" id="soop-notice" data-i18n="popup.soopNotice">⚠️ SOOP 자체 제한으로 SOOP 방송은 동시에 4개까지만 재생됩니다.</p>
           <p class="buffer-notice" id="buffer-notice" data-i18n="popup.bufferNotice">⚠️ 채널이 많아 네트워크 환경에 따라 버퍼링이 생길 수 있습니다.</p>
           <div class="list-container" id="current-view-list">
             <p style="color:#999; text-align:center; margin-top:70px; font-size:12px;" data-i18n="popup.watchEmpty">등록된 시청 스트리머가 없습니다.</p>

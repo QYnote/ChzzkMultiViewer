@@ -6,7 +6,7 @@ import {
   getSavedLists, saveCurrentViewAsList, deleteSavedList, renameSavedList, replaceCurrentView
 } from './list-store.js';
 import { buildShareText, parseShareText } from './list-format.js';
-import { getCurrentViewList, trimToSoopLimit, SOOP_LIMIT } from './storage.js';
+import { getCurrentViewList } from './storage.js';
 import { showToast, setMiniButtonStyle } from './ui.js';
 import { t, setText, setTitle, setPlaceholder } from '../shared/i18n.js';
 
@@ -174,14 +174,12 @@ function loadSavedList(list) {
     showToast(t('popup.cannotLoadEmpty'), 'error');
     return;
   }
-  const { channels, dropped } = trimToSoopLimit(list.channels);
-  let message = t('popup.loadListHead', { name: list.name }) + '\n';
-  if (dropped > 0) message += t('popup.soopTrimmed', { max: SOOP_LIMIT, n: dropped }) + '\n';
-  message += t('popup.replaceWarn') + '\n'
+  const message = t('popup.loadListHead', { name: list.name }) + '\n'
+    + t('popup.replaceWarn') + '\n'
     + t('popup.continue');
   if (!confirm(message)) return;
 
-  replaceCurrentView(channels, () => {
+  replaceCurrentView(list.channels, () => {
     lastLoadedListName = list.name;
     refreshAll();
     showToast(t('popup.listLoaded', { name: list.name }), 'success');
@@ -279,21 +277,19 @@ function importFromText() {
     return;
   }
 
-  const { channels, dropped } = trimToSoopLimit(parsed.channels);
-  let message = t('popup.importHead', { n: channels.length }) + '\n';
+  let message = t('popup.importHead', { n: parsed.channels.length }) + '\n';
   if (parsed.skipped > 0) message += t('popup.importSkipped', { n: parsed.skipped }) + '\n';
-  if (dropped > 0) message += t('popup.soopTrimmed', { max: SOOP_LIMIT, n: dropped }) + '\n';
   message += t('popup.replaceWarn') + '\n'
     + t('popup.continue');
   if (!confirm(message)) return;
 
-  replaceCurrentView(channels, () => {
+  replaceCurrentView(parsed.channels, () => {
     // 받은 글에는 이름이 없다. 앞서 불러온 저장 목록의 이름이 남아 엉뚱하게
     // 미리 채워지지 않도록 비운다.
     lastLoadedListName = '';
     inputImportText.value = '';
     refreshAll();
-    showToast(t('popup.imported', { n: channels.length }), 'success');
+    showToast(t('popup.imported', { n: parsed.channels.length }), 'success');
   });
 }
 

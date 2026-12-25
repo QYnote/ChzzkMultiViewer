@@ -10,8 +10,7 @@ export default {
   'popup.openDashboard': '🖥️ マルチビューダッシュボードを開く',
   'popup.watchTitle': 'マルチビュー表示リスト',
   'popup.saveCurrent': '＋ 現在のリストを保存',
-  'popup.soopFullNotice': '⚠️ SOOPチャンネルは上限の{max}件に達しました。SOOPで同時に再生できるのは{max}つまでです。',
-  'popup.soopOverNotice': '⚠️ SOOPチャンネルが{n}件あります。SOOPで同時に再生できるのは{max}つまでなので、{over}件減らしてください。',
+  'popup.soopNotice': '⚠️ SOOP側の制限により、SOOPの配信は同時に4つまでしか再生されません。',
   'popup.bufferNotice': '⚠️ チャンネルが多いと、ネットワーク環境によってバッファリングが発生することがあります。',
   'popup.watchEmpty': '登録された配信者がいません。',
   'popup.kindAdd': 'チャンネル追加',
@@ -31,7 +30,6 @@ export default {
   'popup.chzzkIdLength': 'CHZZK のチャンネルIDは32文字である必要があります。',
   'popup.soopIdChars': 'SOOP のチャンネルIDには英数字のみ使用できます。',
   'popup.alreadyWatching': 'この配信者はすでに視聴リストに登録されています。',
-  'popup.soopLimit': 'SOOPチャンネルは{max}件まで追加できます。先にSOOPチャンネルを外してください。',
   'popup.streamerAdded': '{name} を視聴リストに追加しました。',
 
   // ポップアップ · 視聴リストの項目
@@ -106,7 +104,6 @@ export default {
   'popup.noReadable': '読み取れるチャンネルがありません。',
   'popup.importHead': '受け取ったリストで上書きします。（チャンネル{n}件）',
   'popup.importSkipped': '読み取れなかった{n}行はスキップします。',
-  'popup.soopTrimmed': 'SOOPチャンネルは先頭の{max}件だけ読み込みます。（{n}件は除外）',
   'popup.imported': '{n}件を読み込みました。',
 
   // ポップアップ · 設定

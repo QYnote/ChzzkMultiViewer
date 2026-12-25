@@ -1,7 +1,7 @@
 // ── 시청 목록 화면 ──
 // 왼쪽 시청 목록과 채널 추가 화면의 직접 추가를 다룬다.
 
-import { addToFavoriteRoot, addToCurrentView, removeFromCurrentView, countSoop, SOOP_LIMIT } from './storage.js';
+import { addToFavoriteRoot, addToCurrentView, removeFromCurrentView } from './storage.js';
 import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
 import { t, setText, setTitle, setPlaceholder } from '../shared/i18n.js';
 
@@ -24,19 +24,18 @@ let refreshAll = () => {};
 // 이 수부터 안내를 보여준다.
 const BUFFER_WARN_COUNT = 6;
 
+// SOOP은 동시에 4개까지만 틀어 준다. SOOP 채널이 이 수에 이르면 안내를 보여준다.
+// 담는 것은 막지 않는다. 방송이 꺼진 채널도 센다.
+const SOOP_PLAY_LIMIT = 4;
+
 export function renderWatchlist(list, favoriteList) {
   const container = currentViewListDiv;
   if (!container) return;
   container.innerHTML = '';
 
   if (soopNoticeEl) {
-    const soopCount = countSoop(list);
-    soopNoticeEl.style.display = soopCount >= SOOP_LIMIT ? 'block' : 'none';
-    if (soopCount > SOOP_LIMIT) {
-      setText(soopNoticeEl, 'popup.soopOverNotice', { n: soopCount, max: SOOP_LIMIT, over: soopCount - SOOP_LIMIT });
-    } else {
-      setText(soopNoticeEl, 'popup.soopFullNotice', { max: SOOP_LIMIT });
-    }
+    const soopCount = list.filter(s => s.platform === 'soop').length;
+    soopNoticeEl.style.display = soopCount >= SOOP_PLAY_LIMIT ? 'block' : 'none';
   }
 
   if (bufferNoticeEl) {
@@ -184,9 +183,9 @@ export function initWatchlistEvents(deps) {
     }
 
     const isSame = s => s.channelId === channelId && s.platform === platform;
-    addToCurrentView({ channelId, name, platform }, isSame, (added, soopFull) => {
+    addToCurrentView({ channelId, name, platform }, isSame, (added) => {
       if (!added) {
-        showToast(soopFull ? t('popup.soopLimit', { max: SOOP_LIMIT }) : t('popup.alreadyWatching'), 'error');
+        showToast(t('popup.alreadyWatching'), 'error');
         return;
       }
       showToast(t('popup.streamerAdded', { name }), 'success');

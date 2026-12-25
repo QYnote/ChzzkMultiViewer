@@ -5,7 +5,7 @@ import {
   generateFolderId, collectAllChannelIds, findFolderNode, findParentOfFolder,
   removeItemFromTree, extractFolderFromTree, removeFolderFromTree
 } from './favorite-model.js';
-import { saveFavoriteTree, addToCurrentView, SOOP_LIMIT } from './storage.js';
+import { saveFavoriteTree, addToCurrentView } from './storage.js';
 import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
 import { renderWatchlist } from './watchlist.js';
 import { t, setText } from '../shared/i18n.js';
@@ -154,9 +154,9 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
   if (!inCurrent) {
     btnCopy.addEventListener('click', () => {
       const channel = { channelId: item.channelId, name: item.name, platform: item.platform || 'chzzk' };
-      addToCurrentView(channel, s => s.channelId === item.channelId, (added, soopFull) => {
+      addToCurrentView(channel, s => s.channelId === item.channelId, (added) => {
         if (!added) {
-          showToast(soopFull ? t('popup.soopLimit', { max: SOOP_LIMIT }) : t('popup.alreadyInWatch'), 'error');
+          showToast(t('popup.alreadyInWatch'), 'error');
           return;
         }
         refreshAll();
