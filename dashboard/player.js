@@ -15,7 +15,7 @@ import {
 } from './layout-view.js';
 import { updateAddEmptyButton } from './empty-cell.js';
 import {
-  readChatHidden, isChatHidden, setChatChannels, orderChatChannels, removeChatChannel
+  readChatHidden, isChatHidden, setChatChannels, orderChatChannels, removeChatChannel, setStreamPlaying
 } from './chat-panel.js';
 import { applyAutoSync, applyProfileDisplay } from './control.js';
 import { watchPageOpen } from './block-check.js';
@@ -79,6 +79,7 @@ function updateOfflineNotice(box, channelId, iframe) {
       }
       notice.style.display = 'flex';
       if (iframe && iframe.getAttribute('src')) iframe.removeAttribute('src');
+      setStreamPlaying(box, false);
     } else {
       if (notice) notice.style.display = 'none';
       if (iframe && !iframe.getAttribute('src')) iframe.src = buildIframeSrc(iframe);

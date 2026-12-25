@@ -152,5 +152,6 @@ export default {
   'dash.chatShowTitle': 'Show the hidden chat panel on the right again',
   'dash.chatChannel': 'Channel to show chat for',
   'dash.chatHide': 'Hide chat',
-  'dash.chatNoSoop': 'SOOP chat is not supported yet',
+  'dash.chatWaiting': 'Chat will appear once the stream starts playing',
+  'dash.chatOffline': 'Chat is unavailable while the channel is offline',
 };

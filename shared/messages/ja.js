@@ -152,5 +152,6 @@ export default {
   'dash.chatShowTitle': '隠したチャット欄を右側に再び表示します',
   'dash.chatChannel': 'チャットを表示するチャンネル',
   'dash.chatHide': 'チャットを隠す',
-  'dash.chatNoSoop': 'SOOP のチャットにはまだ対応していません',
+  'dash.chatWaiting': '配信が再生されるとチャットが表示されます',
+  'dash.chatOffline': '配信していないため、チャットを表示できません',
 };

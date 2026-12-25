@@ -66,6 +66,30 @@
   // ── 플랫폼 감지 ──
   const isSoop = window.location.hostname === 'play.sooplive.com';
 
+  // ── SOOP 채팅 열기 ──
+  // SOOP 채팅 페이지는 방송 페이지가 열어 줘야 돌아서, 대시보드가 시키면 여기서 연다.
+  // 다른 사이트가 방송 화면을 끼워 넣고 흉내 낼 수 있으므로 이 확장의 대시보드가 보낸 것만 받는다.
+  const dashboardOrigin = new URL(chrome.runtime.getURL('')).origin;
+
+  window.addEventListener('message', (e) => {
+    if (!isSoop || e.source !== window.parent || e.origin !== dashboardOrigin) return;
+    if (e.data?.type === 'chzzk-mv-open-chat') openSoopChat(e.data.frameName);
+  });
+
+  function openSoopChat(frameName) {
+    const [, channelId, broadcastNo] = window.location.pathname.match(/^\/([^/]+)\/(\d+)/) || [];
+    if (!broadcastNo) return;
+
+    // ⚠️ 채팅창 자리가 없거나 SOOP 페이지가 아니면 아래 window.open이 새 창을 띄운다.
+    //    그런 자리는 주소를 읽을 때 오류가 나므로, 먼저 읽어 보고 오류가 나면 열지 않는다.
+    try {
+      void window.parent[frameName].location.href;
+    } catch (err) {
+      return;
+    }
+    window.open(`https://play.sooplive.com/${channelId}/${broadcastNo}?vtype=chat`, frameName);
+  }
+
   // ── SOOP 소리 버튼으로 음소거 ──
   // 이미 음소거 모양이면 누르지 않는다(누르면 도리어 켜진다). 버튼이 늦게 그려질 수 있어
   // 0.5초마다 몇 번 더 찾아본다.
@@ -214,7 +238,12 @@
     observer.observe(document.documentElement, { childList: true, subtree: true });
     setTimeout(() => observer.disconnect(), 15000);
 
-    setInterval(skipAdIfPossible, 500);
+    // 광고는 칸이 열려 있는 동안 언제든 나오므로 위 감시가 끝난 뒤에도 계속 본다.
+    // 광고가 끝난 것을 알아야 다음 광고를 다시 누를 수 있어, 상태 확인을 먼저 한다.
+    setInterval(() => {
+      reportAdState();
+      skipAdIfPossible();
+    }, 500);
   }
 
   if (document.readyState === 'loading') {
