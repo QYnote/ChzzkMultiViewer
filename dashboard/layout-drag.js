@@ -8,12 +8,28 @@
 import { stageEl } from './dom.js';
 import { getCellBox } from './cell-boxes.js';
 import {
-  LAYOUT_MIN_PX, computeLayoutRects, swapLayoutChannels, moveLayoutChannel
+  LAYOUT_MIN_PX, LAYOUT_CHAT_KEY, computeLayoutRects, swapLayoutChannels, moveLayoutChannel,
+  moveLayoutChatToEnd, findLayoutChatEnd, firstChatRatio
 } from './layout-tree.js';
 import { getLayoutTree, commitLayout, getStageRect } from './layout-view.js';
+import { t } from '../shared/i18n.js';
 
 const DROP_EDGE_RATIO = 0.25;   // 칸 가장자리로 볼 범위 (나머지 가운데는 자리 교환)
+const STAGE_END_PX    = 40;     // 대시보드의 왼쪽·오른쪽 끝으로 볼 범위 (채팅창만)
 const DRAG_START_PX   = 5;      // 이만큼 움직여야 끌기로 본다
+
+// ── 채팅창을 놓을 대시보드 끝 ──
+// 끝에 놓으면 위아래 전체 높이를 차지한다. 이미 그 끝에 있으면 놓을 자리로 치지 않는다.
+// 끝이 아니면 undefined를 돌려주어 칸을 기준으로 다시 찾게 한다.
+function findStageEndDrop(x, y, stage, layoutTree) {
+  if (y < 0 || y >= stage.h || x < 0 || x >= stage.w) return undefined;
+  const end = x < STAGE_END_PX ? 'left' : x >= stage.w - STAGE_END_PX ? 'right' : null;
+  if (!end) return undefined;
+  if (findLayoutChatEnd(layoutTree) === end) return null;
+
+  const w = stage.w * firstChatRatio(stage);
+  return { cell: { x: end === 'left' ? 0 : stage.w - w, y: 0, w, h: stage.h }, side: 'stage-' + end, end };
+}
 
 // ── 마우스 위치로 놓을 자리 정하기 ──
 function findDropTarget(clientX, clientY, sourceId) {
@@ -23,6 +39,12 @@ function findDropTarget(clientX, clientY, sourceId) {
   const stageBox = stageEl.getBoundingClientRect();
   const x = clientX - stageBox.left;
   const y = clientY - stageBox.top;
+
+  // 칸의 가장자리와 겹치는 자리에서는 대시보드 끝이 이긴다
+  if (sourceId === LAYOUT_CHAT_KEY) {
+    const endDrop = findStageEndDrop(x, y, getStageRect(), layoutTree);
+    if (endDrop !== undefined) return endDrop;
+  }
 
   const { cells } = computeLayoutRects(layoutTree, getStageRect());
   const cell = cells.find(c => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
@@ -107,7 +129,10 @@ export function startCellDrag(e, sourceId) {
 
     ghost = document.createElement('div');
     ghost.className = 'drag-ghost';
-    ghost.textContent = getCellBox(sourceId)?.dataset.name || '';
+    // 마우스를 따라다니는 이름표. 빈 칸과 채팅창은 끌 때의 표시 언어로 적는다
+    const sourceBox = getCellBox(sourceId);
+    if (sourceId === LAYOUT_CHAT_KEY) ghost.textContent = t('dash.chat');
+    else ghost.textContent = sourceBox?.classList.contains('is-empty') ? t('dash.emptyCell') : (sourceBox?.dataset.name || '');
     document.body.appendChild(ghost);
   }
 
@@ -146,6 +171,10 @@ export function startCellDrag(e, sourceId) {
 
     // 트리만 고치고 방송 화면 상자는 새 좌표로 옮겨질 뿐이라 영상이 끊기지 않는다
     const layoutTree = getLayoutTree();
+    if (target.end) {
+      commitLayout(moveLayoutChatToEnd(layoutTree, target.end, getStageRect()));
+      return;
+    }
     commitLayout(target.side === 'center'
       ? swapLayoutChannels(layoutTree, sourceId, target.cell.key)
       : moveLayoutChannel(layoutTree, sourceId, target.cell.key, target.side));

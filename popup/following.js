@@ -4,6 +4,7 @@
 import { getFavoriteTree, addToFavoriteRoot, getCurrentViewList, addToCurrentView } from './storage.js';
 import { collectAllChannelIds } from './favorite-model.js';
 import { setMiniButtonStyle } from './ui.js';
+import { t, setText } from '../shared/i18n.js';
 
 const btnLoadFollowing           = document.getElementById('btn-load-following');
 const loginRequiredGuide         = document.getElementById('login-required-guide');
@@ -18,6 +19,16 @@ const soopFollowingApiListDiv    = document.getElementById('soop-following-api-l
 
 // 시작 부분이 넘겨주는 전체 다시 그리기
 let refreshAll = () => {};
+
+// ── 목록 칸에 한 줄 안내 띄우기 ──
+// 서버가 돌려준 글이 섞일 수 있어 HTML로 넣지 않고 글자로만 넣는다
+function showListMessage(container, color, key, params) {
+  container.innerHTML = '';
+  const p = document.createElement('p');
+  p.style.cssText = `color:${color}; text-align:center; padding:20px; font-size:12px;`;
+  setText(p, key, params);
+  container.appendChild(p);
+}
 
 // ── 치지직 로그인 상태 확인 및 UI 표시 ──
 function checkLoginStatus() {
@@ -45,7 +56,7 @@ function renderSoopFollowingList(streamerList) {
   soopFollowingApiListDiv.innerHTML = '';
 
   if (streamerList.length === 0) {
-    soopFollowingApiListDiv.innerHTML = '<p style="color:#999; text-align:center; padding:20px; font-size:12px;">팔로우 중인 스트리머가 없습니다.</p>';
+    showListMessage(soopFollowingApiListDiv, '#999', 'popup.noFollowing');
     return;
   }
 
@@ -58,7 +69,7 @@ function renderSoopFollowingList(streamerList) {
 
   const header = document.createElement('div');
   header.style.cssText = 'padding:0 2px 6px; font-size:11px; color:#999; border-bottom:1px solid #eee; margin-bottom:2px;';
-  header.textContent = `총 ${streamerList.length}명 팔로잉 · LIVE ${liveCount}명`;
+  setText(header, 'popup.followingSummary', { total: streamerList.length, live: liveCount });
   soopFollowingApiListDiv.appendChild(header);
 
   getCurrentViewList((currentList) => {
@@ -102,13 +113,13 @@ function renderSoopFollowingList(streamerList) {
         rightGroup.style.cssText = 'display:flex; gap:4px; flex-shrink:0; margin-left:6px;';
 
         const btnFav = document.createElement('button');
-        btnFav.textContent = inFavorite ? '★ 즐겨찾기' : '☆ 즐겨찾기';
+        setText(btnFav, inFavorite ? 'popup.favOn' : 'popup.favOff');
         setMiniButtonStyle(btnFav, inFavorite ? '#e6a817' : '#bbb');
         btnFav.disabled = inFavorite;
         btnFav.addEventListener('click', () => {
           addToFavoriteRoot({ channelId, name: channelName, platform: 'soop' }, (added) => {
             if (!added) return;
-            btnFav.textContent = '★ 즐겨찾기';
+            setText(btnFav, 'popup.favOn');
             btnFav.style.backgroundColor = '#e6a817';
             btnFav.disabled = true;
             refreshAll();
@@ -116,14 +127,14 @@ function renderSoopFollowingList(streamerList) {
         });
 
         const btnAdd = document.createElement('button');
-        btnAdd.textContent = inCurrent ? '추가됨' : '+ 시청';
+        setText(btnAdd, inCurrent ? 'popup.added' : 'popup.watchAdd');
         setMiniButtonStyle(btnAdd, inCurrent ? '#bbb' : '#3B9ED6');
         btnAdd.disabled = inCurrent;
         btnAdd.addEventListener('click', () => {
           const isSame = s => s.channelId === channelId && s.platform === 'soop';
           addToCurrentView({ channelId, name: channelName, platform: 'soop' }, isSame, (added) => {
             if (!added) return;
-            btnAdd.textContent = '추가됨';
+            setText(btnAdd, 'popup.added');
             btnAdd.style.backgroundColor = '#bbb';
             btnAdd.disabled = true;
             refreshAll();
@@ -173,20 +184,20 @@ export function initSoopFollowingEvents(deps) {
   if (!btnLoadSoopFollowing) return;
   btnLoadSoopFollowing.addEventListener('click', () => {
     soopFollowingSyncContainer.style.display = 'block';
-    soopFollowingApiListDiv.innerHTML = '<p style="color:#666; text-align:center; padding:20px; font-size:12px;">SOOP 팔로잉 목록 조회 중...</p>';
+    showListMessage(soopFollowingApiListDiv, '#666', 'popup.loadingSoop');
 
     chrome.runtime.sendMessage({ action: 'fetchFollowingList', platform: 'soop' }, (response) => {
       if (chrome.runtime.lastError) {
-        soopFollowingApiListDiv.innerHTML = `<p style="color:#dc3545; text-align:center; padding:20px; font-size:12px;">런타임 오류: ${chrome.runtime.lastError.message}</p>`;
+        showListMessage(soopFollowingApiListDiv, '#dc3545', 'popup.runtimeError', { msg: chrome.runtime.lastError.message });
         return;
       }
       if (!response?.success) {
-        soopFollowingApiListDiv.innerHTML = `<p style="color:#dc3545; text-align:center; padding:20px; font-size:12px;">불러오기 실패: ${response?.error || '알 수 없는 오류'}</p>`;
+        showListMessage(soopFollowingApiListDiv, '#dc3545', 'popup.loadFailedWith', { msg: response?.error || t('popup.unknownError') });
         return;
       }
       const streamerList = response.data?.data;
       if (!Array.isArray(streamerList)) {
-        soopFollowingApiListDiv.innerHTML = '<p style="color:#dc3545; text-align:center; padding:20px; font-size:12px;">응답 구조 불일치</p>';
+        showListMessage(soopFollowingApiListDiv, '#dc3545', 'popup.badResponse');
         return;
       }
       renderSoopFollowingList(streamerList);
@@ -209,28 +220,28 @@ export function initFollowingEvents(deps) {
   if (!btnLoadFollowing) return;
   btnLoadFollowing.addEventListener('click', () => {
     followingSyncContainer.style.display = 'block';
-    followingApiListDiv.innerHTML = '<p style="color:#666; text-align:center; padding:20px; font-size:12px;">치지직 팔로잉 목록 조회 중...</p>';
+    showListMessage(followingApiListDiv, '#666', 'popup.loadingChzzk');
 
     chrome.runtime.sendMessage({ action: "fetchFollowingList", platform: 'chzzk' }, (response) => {
       if (chrome.runtime.lastError) {
-        showErrorUI('런타임 오류: ' + chrome.runtime.lastError.message);
+        showErrorUI(t('popup.runtimeError', { msg: chrome.runtime.lastError.message }));
         return;
       }
       if (!response) {
-        showErrorUI('응답 없음 (서비스 워커 오류)');
+        showErrorUI(t('popup.noResponse'));
         return;
       }
       if (!response.success) {
         const hint = response.httpStatus
           ? `HTTP ${response.httpStatus} — ${JSON.stringify(response.data).substring(0, 120)}`
-          : (response.error || '알 수 없는 오류');
+          : (response.error || t('popup.unknownError'));
         showErrorUI(hint);
         return;
       }
 
       const data = response.data;
       if (!data?.content) {
-        showErrorUI('응답 구조 불일치: ' + JSON.stringify(data).substring(0, 200));
+        showErrorUI(t('popup.badResponseWith', { detail: JSON.stringify(data).substring(0, 200) }));
         return;
       }
 
@@ -248,7 +259,7 @@ export function initFollowingEvents(deps) {
         followList = data.content;
       }
       if (!Array.isArray(followList)) {
-        showErrorUI('목록 키 탐색 실패. content 키: ' + Object.keys(data.content).join(', '));
+        showErrorUI(t('popup.listKeyFailed', { keys: Object.keys(data.content).join(', ') }));
         return;
       }
 
@@ -258,15 +269,37 @@ export function initFollowingEvents(deps) {
 }
 
 // ── 오류 UI ──
+// 자세한 내용(debugInfo)에는 서버가 돌려준 글이 섞이므로 HTML이 아니라 글자로만 넣는다
 function showErrorUI(debugInfo) {
-  followingApiListDiv.innerHTML = `
-    <div style="text-align:center; padding:16px; font-size:12px; color:#555;">
-      <p style="color:#dc3545; font-weight:bold; margin-bottom:6px;">불러오기 실패</p>
-      <p style="color:#999; font-size:11px; margin-bottom:8px;">자동로그인 세션이 만료되었거나 비로그인 상태입니다.</p>
-      ${debugInfo ? `<p style="color:#bbb; font-size:10px; word-break:break-all; margin-bottom:8px; text-align:left; background:#f5f5f5; padding:6px; border-radius:3px;">${debugInfo}</p>` : ''}
-      <a href="https://chzzk.naver.com" target="_blank" style="color:#3B9ED6; text-decoration:underline; font-weight:bold;">치지직 홈 열기</a>
-    </div>
-  `;
+  followingApiListDiv.innerHTML = '';
+  const box = document.createElement('div');
+  box.style.cssText = 'text-align:center; padding:16px; font-size:12px; color:#555;';
+
+  const title = document.createElement('p');
+  title.style.cssText = 'color:#dc3545; font-weight:bold; margin-bottom:6px;';
+  setText(title, 'popup.loadFailed');
+  box.appendChild(title);
+
+  const reason = document.createElement('p');
+  reason.style.cssText = 'color:#999; font-size:11px; margin-bottom:8px;';
+  setText(reason, 'popup.sessionExpired');
+  box.appendChild(reason);
+
+  if (debugInfo) {
+    const detail = document.createElement('p');
+    detail.style.cssText = 'color:#bbb; font-size:10px; word-break:break-all; margin-bottom:8px; text-align:left; background:#f5f5f5; padding:6px; border-radius:3px;';
+    detail.textContent = debugInfo;
+    box.appendChild(detail);
+  }
+
+  const link = document.createElement('a');
+  link.href = 'https://chzzk.naver.com';
+  link.target = '_blank';
+  link.style.cssText = 'color:#3B9ED6; text-decoration:underline; font-weight:bold;';
+  setText(link, 'popup.openChzzkHome');
+  box.appendChild(link);
+
+  followingApiListDiv.appendChild(box);
 }
 
 // ── 팔로잉 목록 렌더링 ──
@@ -274,7 +307,7 @@ function renderFollowingApiList(followList) {
   followingApiListDiv.innerHTML = '';
 
   if (followList.length === 0) {
-    followingApiListDiv.innerHTML = '<p style="color:#999; text-align:center; padding:20px; font-size:12px;">팔로우 중인 스트리머가 없습니다.</p>';
+    showListMessage(followingApiListDiv, '#999', 'popup.noFollowing');
     return;
   }
 
@@ -291,7 +324,7 @@ function renderFollowingApiList(followList) {
 
   const header = document.createElement('div');
   header.style.cssText = 'padding:0 2px 6px; font-size:11px; color:#999; border-bottom:1px solid #eee; margin-bottom:2px;';
-  header.textContent = `총 ${followList.length}명 팔로잉 · LIVE ${liveCount}명`;
+  setText(header, 'popup.followingSummary', { total: followList.length, live: liveCount });
   followingApiListDiv.appendChild(header);
 
   getCurrentViewList((currentList) => {
@@ -335,13 +368,13 @@ function renderFollowingApiList(followList) {
         rightGroup.style.cssText = 'display:flex; gap:4px; flex-shrink:0; margin-left:6px;';
 
         const btnFav = document.createElement('button');
-        btnFav.textContent = inFavorite ? '★ 즐겨찾기' : '☆ 즐겨찾기';
+        setText(btnFav, inFavorite ? 'popup.favOn' : 'popup.favOff');
         setMiniButtonStyle(btnFav, inFavorite ? '#e6a817' : '#bbb');
         btnFav.disabled = inFavorite;
         btnFav.addEventListener('click', () => {
           addToFavoriteRoot({ channelId, name: channelName }, (added) => {
             if (!added) return;
-            btnFav.textContent = '★ 즐겨찾기';
+            setText(btnFav, 'popup.favOn');
             btnFav.style.backgroundColor = '#e6a817';
             btnFav.disabled = true;
             refreshAll();
@@ -349,14 +382,14 @@ function renderFollowingApiList(followList) {
         });
 
         const btnAdd = document.createElement('button');
-        btnAdd.textContent = inCurrent ? '추가됨' : '+ 시청';
+        setText(btnAdd, inCurrent ? 'popup.added' : 'popup.watchAdd');
         setMiniButtonStyle(btnAdd, inCurrent ? '#bbb' : '#3B9ED6');
         btnAdd.disabled = inCurrent;
         btnAdd.addEventListener('click', () => {
           const isSame = s => s.channelId === channelId;
           addToCurrentView({ channelId, name: channelName, platform: 'chzzk' }, isSame, (added) => {
             if (!added) return;
-            btnAdd.textContent = '추가됨';
+            setText(btnAdd, 'popup.added');
             btnAdd.style.backgroundColor = '#bbb';
             btnAdd.disabled = true;
             refreshAll();

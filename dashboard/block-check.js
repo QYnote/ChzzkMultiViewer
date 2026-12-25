@@ -10,6 +10,7 @@
 // SOOP은 아직 이런 차단을 겪은 적이 없어 판별하지 않는다.
 
 import { checkSiteAccess } from '../shared/site-access.js';
+import { setText } from '../shared/i18n.js';
 
 const PAGE_OPEN_WAIT_MS = 10000;   // 방송 페이지 뼈대는 보통 몇 초 안에 열린다. 웨일에서 시험해 10초로 정했다
 
@@ -53,10 +54,10 @@ function judgeBlocked(box) {
 function showBlockNotice(reason) {
   if (!noticeEl) return;
   if (reason === 'policy') {
-    messageEl.textContent = '치지직 정책이 변경되어 확장앱 업데이트가 필요합니다.\n개발자에게 문의해주세요.';
+    setText(messageEl, 'dash.blockPolicy');
     linkEl.style.display = '';
   } else {
-    messageEl.textContent = '사이트 접근 권한이 꺼져 있습니다.\n팝업을 열어 허용해 주세요.';
+    setText(messageEl, 'dash.blockPermission');
     linkEl.style.display = 'none';
   }
   noticeEl.classList.add('show');

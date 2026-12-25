@@ -29,6 +29,7 @@
 | [칸 배치](Requirements/Functions/Multiview/Layout.md) | 처음 배치 · 배치 바꾸기 · 배치 기억 · 빈 칸 — 각 표 |
 | [칸 조작](Requirements/Functions/Multiview/Cell-Controls.md) | 조작 줄 · 소리 · 채널 표시 — 각 기대 동작 표 |
 | [자동 처리](Requirements/Functions/Multiview/Automation.md) | 넓은 화면 · 광고 · 자동 동기화 · 안내 · SOOP 전용 — 각 표 |
+| [채팅창](Requirements/Functions/Multiview/Chat.md) | 언제 보이나 · 채널 고르기 · 자리와 크기 · 숨기기와 다시 보기 · 다른 배치 규칙과의 관계 · 채팅 화면 — 각 표. 채팅창이 생기기 전 버전의 배치를 이어받는지도 본다 |
 | [설정](Requirements/Functions/Settings.md) | 기대 동작 표 |
 | [사용자 화면](Requirements/External-Interfaces/User-Interface.md) | 팝업·대시보드에 기능이 적힌 자리에 있는가, 알림이 적힌 대로 뜨는가 |
 | [치지직](Requirements/External-Interfaces/Chzzk.md) · [SOOP](Requirements/External-Interfaces/Soop.md) | 문서에 적힌 값이 지금도 맞는가. 기능이 멈췄을 때 여기부터 대조한다 |
@@ -48,6 +49,7 @@
 | 4 | 대시보드를 닫았다 다시 연다 | 바꾼 배치가 그대로다 |
 | 5 | 잠시 지켜본다 | 넓은 화면으로 바뀌고, 열자마자 칸이 다시 읽히지 않는다 |
 | 6 | 팝업에서 채널 하나를 빼고 대시보드 열기를 누른다 | 그 칸이 사라지고 옆 칸이 자리를 채운다 |
-| 7 | 이전 배포와 받는 권한을 비교한다 | 같다. 다르면 배포 보고에 드러낸다 |
+| 7 | 채팅창에서 치지직 채널과 SOOP 채널을 차례로 고르고, 채팅창을 왼쪽 끝으로 옮긴다 | 두 채팅이 모두 뜨고 새 창은 뜨지 않는다. 옮겨도 방송과 채팅이 끊기지 않는다 |
+| 8 | 이전 배포와 받는 권한을 비교한다 | 같다. 다르면 배포 보고에 드러낸다 |
 
 [^1]: 방송 페이지와 플랫폼 로그인을 그대로 써야 해서 자동으로 흉내 내기 어렵다. 확인 순서와 진단에 쓰는 방법은 [빌드·배포](Implementation/Build-Deploy.md#확인과-진단) 참고.

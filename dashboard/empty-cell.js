@@ -13,6 +13,7 @@ import {
 import { collectLayoutEmptyIds, removeLayoutChannel, addLayoutEmpty } from './layout-tree.js';
 import { getLayoutTree, commitLayout, getStageRect, onLayoutReplaced } from './layout-view.js';
 import { startCellDrag } from './layout-drag.js';
+import { setText, applyI18n } from '../shared/i18n.js';
 
 const addEmptyBtn = document.getElementById('btn-add-empty');
 
@@ -22,19 +23,19 @@ function createEmptyBox(emptyId) {
   box.className = 'cell-box is-empty';
   // 자리가 정해지기 전까지는 감춰 둔다. 배치를 계산한 뒤 배치 반영이 펼친다.
   box.style.display = 'none';
-  box.dataset.name = '빈 칸';   // 끌 때 마우스를 따라다니는 이름표
 
   const label = document.createElement('div');
   label.className = 'cell-empty-label';
-  label.textContent = '빈 칸';
+  setText(label, 'dash.emptyCell');
   box.appendChild(label);
 
   const toolbar = document.createElement('div');
   toolbar.className = 'cell-toolbar';
   toolbar.innerHTML = `
-    <button class="cell-tool-btn btn-cell-grab" title="끌어서 자리 옮기기">⠿</button>
-    <button class="cell-tool-btn btn-cell-remove" title="빈 칸 닫기">✕</button>
+    <button class="cell-tool-btn btn-cell-grab" data-i18n-title="dash.grab">⠿</button>
+    <button class="cell-tool-btn btn-cell-remove" data-i18n-title="dash.closeEmpty">✕</button>
   `;
+  applyI18n(toolbar);
   toolbar.querySelector('.btn-cell-grab').addEventListener('mousedown', (e) => {
     startCellDrag(e, emptyId);
   });

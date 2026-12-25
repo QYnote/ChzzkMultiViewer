@@ -85,7 +85,8 @@
       font-weight: 700;
     }
 
-    #btn-add-empty {
+    #btn-add-empty,
+    #btn-show-chat {
       font-size: 11px;
       font-weight: 600;
       padding: 3px 9px;
@@ -98,12 +99,14 @@
       transition: background 0.1s;
     }
 
-    #btn-add-empty:hover:not(:disabled) {
+    #btn-add-empty:hover:not(:disabled),
+    #btn-show-chat:hover:not(:disabled) {
       background: #242833;
     }
 
-    /* 채널이 없으면 좁혀 둘 칸이 없으므로 누를 수 없다 */
-    #btn-add-empty:disabled {
+    /* 채널이 없으면 좁혀 둘 칸도, 보여 줄 채팅도 없으므로 누를 수 없다 */
+    #btn-add-empty:disabled,
+    #btn-show-chat:disabled {
       opacity: 0.4;
       cursor: default;
     }
@@ -145,6 +148,62 @@
       color: #3a3f4b;
       pointer-events: none;
       user-select: none;
+    }
+
+    /* ── 채팅창 ── */
+    /* 위쪽 줄은 늘 보이고, 채팅 페이지는 그 아래에서 시작해 서로 가리지 않는다. */
+    .cell-box.is-chat {
+      display: flex;
+      flex-direction: column;
+      background: #0d0e12;
+    }
+
+    .chat-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 5px;
+      background: #111318;
+      border-bottom: 1px solid #1e2028;
+    }
+
+    .chat-channel {
+      flex: 1;
+      min-width: 0;
+      height: 22px;
+      padding: 0 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #e4e6ea;
+      background: #1a1d24;
+      border: 1px solid #2a2d38;
+      border-radius: 4px;
+    }
+
+    .chat-frame {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      border: none;
+      display: block;
+    }
+
+    .chat-notice {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      text-align: center;
+    }
+
+    .chat-frame[hidden],
+    .chat-notice[hidden] {
+      display: none;
     }
 
     .cell-frame {
@@ -616,8 +675,9 @@
     <div class="header-divider"></div>
     <span id="sync-badge"></span>
     <div class="header-right">
-      <span class="status-text">시청 중 <strong id="streamer-count">0</strong>채널</span>
-      <button id="btn-add-empty" title="채널 없이 자리만 차지하는 칸을 넣습니다" disabled>빈 칸 추가</button>
+      <span class="status-text"><span data-i18n="dash.watchingPrefix">시청 중 </span><strong id="streamer-count">0</strong><span data-i18n="dash.watchingSuffix">채널</span></span>
+      <button id="btn-add-empty" title="채널 없이 자리만 차지하는 칸을 넣습니다" data-i18n="dash.addEmpty" data-i18n-title="dash.addEmptyTitle" disabled>빈 칸 추가</button>
+      <button id="btn-show-chat" title="숨긴 채팅창을 오른쪽에 다시 띄웁니다" data-i18n="dash.chatShow" data-i18n-title="dash.chatShowTitle" hidden>채팅창 보기</button>
     </div>
   </header>
 
@@ -625,7 +685,8 @@
   <div class="stage" id="stage" data-profile-display="hover-name">
     <div id="empty-notice">
       <div class="empty-icon">📺</div>
-      <p>팝업에서 스트리머를 추가하면<br>여기에 화면이 구성됩니다.</p>
+      <p style="white-space:pre-line;" data-i18n="dash.emptyNotice">팝업에서 스트리머를 추가하면
+여기에 화면이 구성됩니다.</p>
     </div>
   </div>
 
@@ -634,7 +695,7 @@
     <div class="block-notice-box">
       <p id="block-notice-message"></p>
       <a id="block-notice-link" href="https://x.com/lmhc6" target="_blank" rel="noopener">https://x.com/lmhc6</a>
-      <button id="block-notice-close">닫기</button>
+      <button id="block-notice-close" data-i18n="dash.close">닫기</button>
     </div>
   </div>
 

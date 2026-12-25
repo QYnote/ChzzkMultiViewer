@@ -13,8 +13,8 @@
 |---|---|---|
 | [Background](Background.md) | 서비스 워커 | 로그인 쿠키 싣기 · 끼워 넣기 제한 해제 규칙, 팔로잉·생방송 조회 대리, SOOP 전용 스크립트 등록 |
 | [Popup](Popup.md) | 확장 팝업 페이지 | 시청 목록·즐겨찾기·저장된 목록·설정 관리, 대시보드 열기 |
-| [Dashboard](Dashboard.md) | 확장 페이지 탭 | 방송 칸 조립, 배치, 자동 동기화 |
-| [ContentScript](ContentScript.md) | 방송 페이지 안 (콘텐츠 스크립트) | 딜레이 측정, 넓은 화면 전환, 채팅 접기, 광고 건너뛰기 |
+| [Dashboard](Dashboard.md) | 확장 페이지 탭 | 방송 칸 조립, 배치, 채팅창, 자동 동기화 |
+| [ContentScript](ContentScript.md) | 방송 페이지 안 (콘텐츠 스크립트) | 딜레이 측정, 넓은 화면 전환, 채팅 접기, 광고 건너뛰기, SOOP 채팅 열기 |
 | [Platforms](Platforms.md) | Background · Dashboard에 각각 로드되는 공유 코드 | 치지직·SOOP 차이를 같은 모양으로 감쌈 |
 
 | 흐름 문서 | 다루는 내용 |
@@ -53,7 +53,7 @@ graph LR
 ```
 
 - Platforms는 역방향 의존이 없다. Popup은 Platforms를 로드하지 않는다.
-- ContentScript는 Dashboard에 **소식을 보내기만** 한다. Dashboard가 보내는 지시는 없고, 칸을 다시 읽을 때는 방송 화면의 주소를 다시 넣을 뿐이다.
+- ContentScript는 Dashboard에 소식을 보낸다. Dashboard가 보내는 지시는 **SOOP 채팅 열기 하나**뿐이고, 칸을 다시 읽을 때는 방송 화면의 주소를 다시 넣을 뿐이다.
 - Popup은 치지직 로그인 여부를 판단하려고 쿠키를 **직접** 본다. 있는지만 보는 것이라 Background를 거치지 않는다.
 
 ### 3. 통신 규칙
@@ -65,8 +65,9 @@ graph LR
 | Popup → Dashboard 탭 | 탭에 보내는 확장 메시지 | 대시보드 열기를 눌렀을 때 지금 시청 목록 전달 |
 | Popup → 브라우저 쿠키 | 읽기 | 치지직 로그인 여부 판단 |
 | Dashboard → Background | 확장 메시지 요청·응답 | 생방송 상태 · 프로필 사진 조회 |
-| Dashboard ↔ 브라우저 저장소 | 읽기·쓰기 + 변경 감지 | 시청 목록·배치 읽기, 칸을 닫을 때 시청 목록·배치 쓰기, 설정 변경 감지 |
+| Dashboard ↔ 브라우저 저장소 | 읽기·쓰기 + 변경 감지 | 시청 목록·배치·채팅창 숨김 여부 읽기, 칸을 닫을 때 시청 목록·배치 쓰기, 채팅창을 숨기거나 다시 볼 때 숨김 여부 쓰기, 설정 변경 감지 |
 | 방송 화면 → Dashboard | 창 사이 메시지 | 방송 페이지 열림 · 딜레이 · 넓은 화면 전환 결과 · 광고 상태 |
+| Dashboard → SOOP 방송 화면 | 창 사이 메시지 | 채팅창 자리에 채팅 열기 |
 | Background ↔ 브라우저 | 쿠키 조회 · 선언적 네트워크 규칙 | 로그인 쿠키 싣기, 끼워 넣기 제한 걷어 내기 |
 | Background → 브라우저 | 스크립트 등록 | SOOP 전용 스크립트를 페이지와 같은 실행 영역에 등록 |
 
@@ -91,13 +92,15 @@ graph LR
 source/
 ├── manifest.json          권한 선언, content_scripts 등록
 ├── background.js          [Background] 쿠키 주입 규칙, 끼워 넣기 제한 해제 규칙, 팔로잉·생방송 API fetch 대리
-├── content.js             [ContentScript · 격리 월드] 음소거로 시작(SOOP은 소리 버튼), 열림 알림, 딜레이 측정, 와이드 모드, 채팅 접기, 광고 건너뛰기
+├── content.js             [ContentScript · 격리 월드] 음소거로 시작(SOOP은 소리 버튼), 열림 알림, 딜레이 측정, 와이드 모드, 채팅 접기, 광고 건너뛰기, SOOP 채팅 열기
 ├── content-soop-main.js   [ContentScript · MAIN 월드] SOOP 로컬 앱 연결 요청 차단
-├── shared/
-│   └── site-access.js     [Popup·Dashboard 공용] 사이트 접근 권한 주소 모으기·확인
+├── shared/                [Popup·Dashboard 공용]
+│   ├── site-access.js     사이트 접근 권한 주소 모으기·확인
+│   ├── i18n.js            표시 언어 정하기, 문구 꺼내기, 그려진 글자 다시 옮기기
+│   └── messages/          ko.js · en.js · ja.js — 언어별 번역 표 (열쇠가 셋 다 같아야 한다)
 ├── platforms/             [Platforms]
-│   ├── chzzk.js           치지직 어댑터 (생방송 상태, 프로필, 팔로잉, 방송 주소)
-│   ├── soop.js            SOOP 어댑터 (생방송 상태, 프로필, 팔로잉)
+│   ├── chzzk.js           치지직 어댑터 (생방송 상태, 프로필, 팔로잉, 방송·채팅 주소)
+│   ├── soop.js            SOOP 어댑터 (생방송 상태, 프로필, 팔로잉, 방송 주소, 채팅 자리를 잡아 둘 주소)
 │   └── index.js           어댑터 진입점 (getPlatform만 내놓는다)
 ├── popup.html             [Popup] 팝업 UI (시청목록 / 기타설정 2탭)
 ├── popup/                 (괄호 안은 Popup 문서의 부분 이름)
@@ -118,11 +121,12 @@ source/
 ├── dashboard/             (괄호 안은 Dashboard 문서의 부분 이름)
 │   ├── main.js            (시작) 방송 화면 소식·팝업 알림·설정 변경 받아 넘기기
 │   ├── dom.js             (공용 화면 요소) 바탕, 빈 화면 안내, 채널 수, 동기화 표시
-│   ├── cell-boxes.js      (칸 상자 목록) 방송 칸·빈 칸 상자 등록·찾기
+│   ├── cell-boxes.js      (칸 상자 목록) 방송 칸·빈 칸·채팅창 상자 등록·찾기
 │   ├── layout-tree.js     (배치 계산) 자동 배치, 칸 추가/제거/교환, 좌표, 비율
 │   ├── layout-view.js     (배치 반영) 지금 배치를 가지고 화면 반영·경계 드래그·저장
 │   ├── layout-drag.js     (자리 옮기기) 손잡이 드래그로 자리 옮기기·쪼개기
 │   ├── empty-cell.js      (빈 칸) 빈 칸 상자, 빈 칸 추가 버튼, 빈 칸 닫기
+│   ├── chat-panel.js      (채팅창) 채팅창 상자, 채널 고르기, 숨기기·다시 보기
 │   ├── panel.js           (칸 조작 줄) 조작 줄과 메뉴, 영역 확대, 좁은 칸 축소
 │   ├── frame.js           (방송 화면) 방송 화면 만들기, 주소
 │   ├── notices.js         (칸 안 안내) 초기화·수동 최대화·방송 꺼짐 안내

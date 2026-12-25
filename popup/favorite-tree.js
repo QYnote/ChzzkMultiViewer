@@ -6,8 +6,9 @@ import {
   removeItemFromTree, extractFolderFromTree, removeFolderFromTree
 } from './favorite-model.js';
 import { saveFavoriteTree, addToCurrentView } from './storage.js';
-import { showToast, setMiniButtonStyle } from './ui.js';
+import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
 import { renderWatchlist } from './watchlist.js';
+import { t, setText } from '../shared/i18n.js';
 
 const favoriteMasterListDiv = document.getElementById('favorite-master-list');
 
@@ -137,25 +138,8 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
   nameEl.style.cssText = 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
   nameEl.textContent = item.name;
 
-  const liveBadge = document.createElement('span');
-  liveBadge.style.cssText = 'font-size:9px; padding:1px 4px; border-radius:3px; font-weight:bold; flex-shrink:0; visibility:hidden;';
-  liveBadge.textContent = 'OFF';
   const itemPlatform = item.platform || (/^[0-9a-f]{32}$/i.test(item.channelId) ? 'chzzk' : 'soop');
-  chrome.runtime.sendMessage({ action: 'fetchChannelLiveStatus', channelId: item.channelId, platform: itemPlatform }, (response) => {
-    if (!response?.success || response.openLive == null) return;
-    liveBadge.style.visibility = 'visible';
-    if (response.openLive) {
-      liveBadge.textContent = 'LIVE';
-      liveBadge.style.background = '#e50914';
-      liveBadge.style.color = '#fff';
-    } else {
-      liveBadge.textContent = 'OFF';
-      liveBadge.style.background = '#e1e4e6';
-      liveBadge.style.color = '#767c82';
-    }
-  });
-
-  left.appendChild(liveBadge);
+  left.appendChild(createLiveBadge(item.channelId, itemPlatform));
   left.appendChild(nameEl);
 
   const btnGroup = document.createElement('div');
@@ -163,7 +147,7 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
 
   const inCurrent = (currentList || []).some(s => s.channelId === item.channelId);
   const btnCopy = document.createElement('button');
-  btnCopy.textContent = inCurrent ? '추가됨' : '+ 시청';
+  setText(btnCopy, inCurrent ? 'popup.added' : 'popup.watchAdd');
   setMiniButtonStyle(btnCopy, inCurrent ? '#bbb' : '#3B9ED6');
   btnCopy.disabled = inCurrent;
   btnCopy.style.padding = '2px 6px';
@@ -172,17 +156,17 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
       const channel = { channelId: item.channelId, name: item.name, platform: item.platform || 'chzzk' };
       addToCurrentView(channel, s => s.channelId === item.channelId, (added) => {
         if (!added) {
-          showToast('이미 현재 시청 목록에 올라와 있습니다.', 'error');
+          showToast(t('popup.alreadyInWatch'), 'error');
           return;
         }
         refreshAll();
-        showToast('시청 목록으로 안전하게 복사되었습니다.', 'success');
+        showToast(t('popup.copiedToWatch'), 'success');
       });
     });
   }
 
   const btnDel = document.createElement('button');
-  btnDel.textContent = '삭제';
+  setText(btnDel, 'popup.delete');
   setMiniButtonStyle(btnDel, '#dc3545');
   btnDel.style.padding = '2px 6px';
   btnDel.addEventListener('click', () => {
@@ -325,7 +309,7 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
     });
 
     const btnAddSub = document.createElement('button');
-    btnAddSub.textContent = '+ 폴더';
+    setText(btnAddSub, 'popup.addSubFolder');
     setMiniButtonStyle(btnAddSub, '#868e96');
     btnAddSub.style.padding = '1px 5px';
     btnAddSub.style.fontSize = '10px';
@@ -336,12 +320,12 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
       const parent = findFolderNode(tree, folder.id);
       if (!parent) return;
       if (!parent.folders) parent.folders = [];
-      parent.folders.push({ id: generateFolderId(), name: '새 폴더', items: [], folders: [], collapsed: false });
+      parent.folders.push({ id: generateFolderId(), name: t('popup.newFolder'), items: [], folders: [], collapsed: false });
       saveAndRefreshFavorites(tree, currentList);
     });
 
     const btnDel = document.createElement('button');
-    btnDel.textContent = '삭제';
+    setText(btnDel, 'popup.delete');
     setMiniButtonStyle(btnDel, '#5A8FAA');
     btnDel.style.padding = '1px 5px';
     btnDel.style.fontSize = '10px';
@@ -350,7 +334,7 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
     btnDel.addEventListener('click', (e) => {
       e.stopPropagation();
       const hasContent = (folder.items || []).length > 0 || (folder.folders || []).length > 0;
-      if (hasContent && !confirm(`"${folder.name}" 폴더 안의 모든 항목이 함께 삭제됩니다.\n계속하시겠습니까?`)) return;
+      if (hasContent && !confirm(t('popup.confirmDeleteFolder', { name: folder.name }))) return;
       removeFolderFromTree(tree, folder.id);
       saveAndRefreshFavorites(tree, currentList);
     });
@@ -402,14 +386,14 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
     });
 
     const btnAdd = document.createElement('button');
-    btnAdd.textContent = '+ 폴더 추가';
+    setText(btnAdd, 'popup.addFolder');
     setMiniButtonStyle(btnAdd, '#868e96');
     btnAdd.style.width = '100%';
     btnAdd.style.fontSize = '11px';
     btnAdd.style.padding = '3px';
     btnAdd.addEventListener('click', () => {
       if (!tree.folders) tree.folders = [];
-      tree.folders.push({ id: generateFolderId(), name: '새 폴더', items: [], folders: [], collapsed: false });
+      tree.folders.push({ id: generateFolderId(), name: t('popup.newFolder'), items: [], folders: [], collapsed: false });
       saveAndRefreshFavorites(tree, currentList);
     });
     addRow.appendChild(btnAdd);

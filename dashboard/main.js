@@ -9,13 +9,18 @@ import { applyAutoSync, applyProfileDisplay, handleLatencyReport } from './contr
 import { loadDashboard, reloadIfChannelsChanged } from './player.js';
 import { initLayoutResize } from './layout-view.js';
 import { initEmptyCells } from './empty-cell.js';
+import { initChatPanel, setStreamPlaying } from './chat-panel.js';
 import { markPageOpened } from './block-check.js';
+import { resolveLanguage, setLanguage, applyI18n } from '../shared/i18n.js';
 
 // ── 설정 변경 감지 (팝업에서 바꾸면 새로고침 없이 반영) ──
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.systemSettings) {
     const settings = changes.systemSettings.newValue
       || { isAutoSync: true, limitSeconds: 10, profileDisplay: 'hover-name' };
+    // 우리 글자만 그 자리에서 옮긴다. 방송 칸은 다시 읽지 않는다
+    setLanguage(resolveLanguage(settings.language));
+    applyI18n();
     applyAutoSync(settings);
     applyProfileDisplay(settings);
   }
@@ -31,6 +36,7 @@ window.addEventListener('message', (e) => {
 
   if (data.type === 'chzzk-mv-page-open') {
     markPageOpened(box);
+    setStreamPlaying(box, false);
     return;
   }
 
@@ -49,6 +55,7 @@ window.addEventListener('message', (e) => {
 
   if (data.type === 'chzzk-mv-latency') {
     handleLatencyReport(box, data.v);
+    setStreamPlaying(box, true);   // 딜레이는 재생이 시작된 뒤부터 온다
     return;
   }
 });
@@ -61,6 +68,7 @@ chrome.runtime.onMessage.addListener((message) => {
 
 document.addEventListener('DOMContentLoaded', () => {
   initEmptyCells();
+  initChatPanel();
   loadDashboard();
   initLayoutResize();
 });

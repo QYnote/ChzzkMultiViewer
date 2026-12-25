@@ -21,15 +21,15 @@
 | GitHub 저장소 (`master` 갈래) | 소스 전체. 배포할 때마다 갱신된다 — [Git](Git.md) |
 | `release/` 폴더 | 버전별 배포 ZIP 보관 |
 
-- 버전 번호 기준은 [Git](Git.md#버전-규칙), 배포 실행 순서는 저장소 루트 `CLAUDE.md`에 있다.
+- 버전 번호 기준은 [Git의 버전 규칙](Git.md#버전-규칙), 배포 실행 순서는 [Git의 배포](Git.md#배포)에 있다.
 
 ### 배포 ZIP 생성
 
-- 위치: 저장소 루트의 `release/` 폴더 (`source/` 밖)
+- 위치: 저장소 폴더(`source/`) 바로 옆의 `release/` 폴더. 저장소 밖이라 Git으로 관리하지 않는다
 - 파일명 규칙: `{manifest.json의 name}_v{manifest.json의 version}.zip` — 예: `MultiStream_v3.1.2.zip`
 - 압축 대상: `source/` 폴더 안의 **실행에 필요한 것만** (폴더 자체가 아니라 내부 파일들)
   - 넣는 것: `manifest.json` · `popup.html` · `dashboard.html` · `background.js` · `content.js` · `content-soop-main.js` · `dashboard/` · `platforms/` · `popup/` · `resources/` · `shared/`
-  - 빼는 것: `document/` · `README.md` · `CLAUDE.md` · `.git` 등 실행과 무관한 것
+  - 빼는 것: `document/` · `README.md` · `.git` 등 실행과 무관한 것
 - 버전 번호는 배포 시점에 `manifest.json`의 `version` 값을 먼저 올린 뒤, 그 값을 파일명에 반영한다
 - 만드는 방법: `master`의 커밋된 내용에서 `git archive --format=zip`으로 넣는 것만 골라 만든다. 작업 중인 파일이 섞이지 않고, 경로 구분자가 표준대로 `/`가 된다[^zip]
 - 만든 뒤 확인: ZIP 안 `manifest.json`의 버전이 파일명과 같은지, 빼는 것이 들어가지 않았는지, 경로에 `\`가 없는지
@@ -40,6 +40,7 @@
 
 크롬의 **압축 해제된 확장 프로그램 불러오기**로 `source/` 폴더를 불러온다. 절차는 최상위 [README](../../README.md#설치-방법) 참고.
 
+- 아직 `develop`에 병합하지 않은 작업을 확인할 때는 `source/`가 아니라 [그 작업의 폴더](Git.md#브랜치-구조)를 불러온다.
 - 고른 폴더를 **그 자리에서 그대로** 읽는다. 폴더를 옮기거나 지우면 동작하지 않는다.
 - 확장의 고유 식별값이 **불러온 폴더 경로로 정해진다** (`manifest.json`에 `key`가 없으므로). 같은 소스라도 다른 폴더에서 불러오면 다른 확장으로 취급되어, 저장해 둔 데이터가 이어지지 않는다. 웹 스토어로 설치한 것과도 다른 확장이다.
 

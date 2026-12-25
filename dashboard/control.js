@@ -4,6 +4,7 @@
 import { stageEl, syncBadge } from './dom.js';
 import { forEachChannelBox } from './cell-boxes.js';
 import { buildIframeSrc } from './frame.js';
+import { setText } from '../shared/i18n.js';
 
 const SYNC_COOLDOWN = 15000;             // 같은 칸을 연달아 새로고침하지 않는 간격
 
@@ -18,7 +19,7 @@ export function applyAutoSync(settings) {
 
   if (settings.isAutoSync && settings.limitSeconds > 0) {
     syncBadge.classList.add('active');
-    syncBadge.textContent = `↺ 자동동기화 (${settings.limitSeconds}s 초과 시)`;
+    setText(syncBadge, 'dash.syncBadge', { s: settings.limitSeconds });
     forEachChannelBox(box => { box._lastLatencyTime = Date.now(); });
 
     noSignalTimer = setInterval(() => {
@@ -37,6 +38,7 @@ export function applyAutoSync(settings) {
     }, 5000);
   } else {
     syncBadge.classList.remove('active');
+    delete syncBadge.dataset.i18n;
     syncBadge.textContent = '';
   }
 }
@@ -45,7 +47,7 @@ export function applyAutoSync(settings) {
 // 칸에 딜레이를 보여 주고, 허용 지연 시간을 넘으면 그 칸만 다시 읽는다.
 export function handleLatencyReport(box, sec) {
   const label = box.querySelector('.cell-latency-label');
-  if (label) label.textContent = `딜레이 ${sec.toFixed(1)}s`;
+  if (label) setText(label, 'dash.latency', { s: sec.toFixed(1) });
   box._lastLatencyTime = Date.now();
 
   const now = Date.now();

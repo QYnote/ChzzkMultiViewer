@@ -16,7 +16,7 @@
 | [TechStack](TechStack.md) | 기술 선택과 근거 |
 | [모듈](Modules/README.md) | 모듈 구성과 의존, 모듈별 책임·입출력, 모듈 사이 흐름 |
 | [빌드·배포](Build-Deploy.md) | 빌드 환경, 배포 ZIP, 설치 방식, 확인과 진단 |
-| [Git](Git.md) | 브랜치 구조, 버전 규칙 |
+| [Git](Git.md) | 브랜치 구조, 작업 순서, 버전 규칙 |
 
 ## 요구사항과의 대응
 
@@ -27,6 +27,7 @@
 | [볼 채널 정하기](../Requirements/Functions/Channel-Selection.md) · [채널 모아 두기](../Requirements/Functions/Favorites.md) · [조합 보관](../Requirements/Functions/Saved-Lists.md) · [설정](../Requirements/Functions/Settings.md) | [Popup](Modules/Popup.md) · [Background](Modules/Background.md) |
 | [방송 칸 띄우기](../Requirements/Functions/Multiview/Stream-Cell.md) | [Dashboard](Modules/Dashboard.md) · [Background](Modules/Background.md) · [Platforms](Modules/Platforms.md) |
 | [칸 배치](../Requirements/Functions/Multiview/Layout.md) · [칸 조작](../Requirements/Functions/Multiview/Cell-Controls.md) | [Dashboard](Modules/Dashboard.md) |
+| [채팅창](../Requirements/Functions/Multiview/Chat.md) | [Dashboard](Modules/Dashboard.md#6-채팅창) · [Platforms](Modules/Platforms.md) · [Background](Modules/Background.md) |
 | [자동 처리](../Requirements/Functions/Multiview/Automation.md) | [Dashboard](Modules/Dashboard.md) · [ContentScript](Modules/ContentScript.md) |
 | [외부 인터페이스](../Requirements/External-Interfaces/README.md) | [Platforms](Modules/Platforms.md) · [Background](Modules/Background.md) · [ContentScript](Modules/ContentScript.md) |
 | [데이터](../Requirements/Data.md) | [Popup](Modules/Popup.md) · [Dashboard](Modules/Dashboard.md) |

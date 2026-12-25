@@ -2,7 +2,8 @@
 // 왼쪽 시청 목록과 채널 추가 화면의 직접 추가를 다룬다.
 
 import { addToFavoriteRoot, addToCurrentView, removeFromCurrentView } from './storage.js';
-import { showToast, setMiniButtonStyle } from './ui.js';
+import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
+import { t, setText, setTitle, setPlaceholder } from '../shared/i18n.js';
 
 const currentViewListDiv = document.getElementById('current-view-list');
 const bufferNoticeEl     = document.getElementById('buffer-notice');
@@ -32,41 +33,16 @@ export function renderWatchlist(list, favoriteList) {
   }
 
   if (list.length === 0) {
-    container.innerHTML = '<p style="color:#999; text-align:center; margin-top:70px; font-size:12px;">등록된 시청 스트리머가 없습니다.</p>';
+    const empty = document.createElement('p');
+    empty.style.cssText = 'color:#999; text-align:center; margin-top:70px; font-size:12px;';
+    setText(empty, 'popup.watchEmpty');
+    container.appendChild(empty);
     return;
   }
 
   list.forEach((streamer, index) => {
     container.appendChild(buildStreamerItem(streamer, index, list, favoriteList));
   });
-}
-
-// ── 생방송 여부 배지 ──
-// 조회는 시간이 걸리므로 자리만 잡아 두고 답이 오면 그때 채운다.
-// 답이 오지 않거나 알 수 없으면 감춘 채로 둔다.
-function createLiveBadge(channelId, platform) {
-  const badge = document.createElement('span');
-  badge.style.cssText = 'font-size:9px; padding:1px 4px; border-radius:3px; font-weight:bold; flex-shrink:0; visibility:hidden;';
-  badge.textContent = 'OFF';
-
-  chrome.runtime.sendMessage(
-    { action: 'fetchChannelLiveStatus', channelId, platform: platform || 'chzzk' },
-    (response) => {
-      if (chrome.runtime.lastError || !response?.success || response.openLive == null) return;
-      badge.style.visibility = 'visible';
-      if (response.openLive) {
-        badge.textContent = 'LIVE';
-        badge.style.background = '#e50914';
-        badge.style.color = '#fff';
-      } else {
-        badge.textContent = 'OFF';
-        badge.style.background = '#e1e4e6';
-        badge.style.color = '#767c82';
-      }
-    }
-  );
-
-  return badge;
 }
 
 // ── 시청 목록 항목 DOM 생성 ──
@@ -108,7 +84,7 @@ function buildStreamerItem(streamer, index, list, favoriteList) {
   const inFav = (favoriteList || []).some(s => s.channelId === streamer.channelId);
   const btnFav = document.createElement('button');
   btnFav.textContent = inFav ? '★' : '☆';
-  btnFav.title = inFav ? '즐겨찾기에 있습니다 (해제는 즐겨찾기 목록에서)' : '즐겨찾기 추가';
+  setTitle(btnFav, inFav ? 'popup.favInTitle' : 'popup.favAddTitle');
   setMiniButtonStyle(btnFav, inFav ? '#e6a817' : '#bbb');
   btnFav.disabled = inFav;
   btnFav.style.padding = '3px 0';
@@ -119,7 +95,7 @@ function buildStreamerItem(streamer, index, list, favoriteList) {
       const item = { channelId: streamer.channelId, name: streamer.name, platform: streamer.platform || 'chzzk' };
       addToFavoriteRoot(item, (added) => {
         if (!added) return;
-        showToast(`${streamer.name}을(를) 즐겨찾기에 추가했습니다.`, 'success');
+        showToast(t('popup.favAdded', { name: streamer.name }), 'success');
         refreshAll();
       });
     });
@@ -151,11 +127,11 @@ export function initWatchlistEvents(deps) {
 
       if (inputChannelId && labelChannelId) {
         if (isSoop) {
-          labelChannelId.textContent = 'SOOP 채널 ID';
-          inputChannelId.placeholder = '예: madaomm (방송 URL에서 복사)';
+          setText(labelChannelId, 'popup.labelSoopId');
+          setPlaceholder(inputChannelId, 'popup.phSoopId');
         } else {
-          labelChannelId.textContent = '채널 고유 ID (32자리 난수)';
-          inputChannelId.placeholder = '예: 2b3c4d... 주소창에서 복사';
+          setText(labelChannelId, 'popup.labelChzzkId');
+          setPlaceholder(inputChannelId, 'popup.phChzzkId');
         }
       }
 
@@ -169,7 +145,7 @@ export function initWatchlistEvents(deps) {
       const filtered = inputStreamerName.value.replace(/[<>"'&]/g, '');
       if (filtered !== inputStreamerName.value) {
         inputStreamerName.value = filtered;
-        showToast('특수문자(< > " \' &)는 사용할 수 없습니다.', 'error');
+        showToast(t('popup.noSpecialChars'), 'error');
       }
     });
   }
@@ -180,18 +156,18 @@ export function initWatchlistEvents(deps) {
     const platform = document.querySelector('input[name="platform-select"]:checked')?.value || 'chzzk';
 
     if (!channelId || !name) {
-      showToast('채널 고유 ID와 스트리머 별명을 모두 입력해 주세요.', 'error');
+      showToast(t('popup.needBoth'), 'error');
       return;
     }
 
     if (platform === 'chzzk') {
       if (channelId.length !== 32) {
-        showToast('치지직 채널 ID는 32자리 문자열이어야 합니다.', 'error');
+        showToast(t('popup.chzzkIdLength'), 'error');
         return;
       }
     } else if (platform === 'soop') {
       if (!/^[a-z0-9]+$/i.test(channelId)) {
-        showToast('SOOP 채널 ID는 영문자와 숫자만 사용 가능합니다.', 'error');
+        showToast(t('popup.soopIdChars'), 'error');
         return;
       }
     }
@@ -199,10 +175,10 @@ export function initWatchlistEvents(deps) {
     const isSame = s => s.channelId === channelId && s.platform === platform;
     addToCurrentView({ channelId, name, platform }, isSame, (added) => {
       if (!added) {
-        showToast('이미 현재 시청 목록에 등록되어 있는 스트리머입니다.', 'error');
+        showToast(t('popup.alreadyWatching'), 'error');
         return;
       }
-      showToast(`${name} 스트리머가 시청 목록에 추가되었습니다.`, 'success');
+      showToast(t('popup.streamerAdded', { name }), 'success');
       if (inputChannelId) inputChannelId.value = '';
       if (inputStreamerName) inputStreamerName.value = '';
       refreshAll();
