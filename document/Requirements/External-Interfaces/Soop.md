@@ -104,7 +104,7 @@ SOOP은 한 브라우저에서 동시에 재생하는 방송을 센다. 제한�
 - [채팅 화면](#15-채팅-화면)은 방송으로 세지 않는다. 다만 자기를 연 방송이 멈추면 채팅도 새 글이 멈춘다.
 - SOOP 도움말도 PC에서 동시에 볼 수 있는 방송을 4개까지로 안내한다 — [도움말 (영어)](https://sooplive.helpshift.com/hc/en/3-soop/faq/204-how-many-streams-can-i-watch-simultaneously-on-pc/), 2026-12-25 확인. 브라우저 · 계정 · 기기 중 무엇마다 4개인지, 유료 상품으로 늘어나는지는 적혀 있지 않다.
 - ⚠️ 넘었을 때 멈추는 쪽은 도움말과 다르다. 도움말은 **마지막에 연 방송**이 재생되지 않는다고 하지만, 우리가 확인했을 때는 먼저 연 쪽이 멈췄다.
-- 대응: [SOOP 채널 수 제한](../Functions/Channel-Selection.md#6-soop-채널-수-제한)
+- 대응: [SOOP 동시 재생 안내](../Functions/Channel-Selection.md#6-soop-동시-재생-안내)
 
 ### 3. 화면 요소
 
