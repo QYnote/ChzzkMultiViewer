@@ -4,6 +4,7 @@
 import { addToFavoriteRoot, addToCurrentView, removeFromCurrentView } from './storage.js';
 import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
 import { t, setText, setTitle, setPlaceholder } from '../shared/i18n.js';
+import { channelPlatform, channelKey } from '../shared/channel.js';
 
 const currentViewListDiv = document.getElementById('current-view-list');
 const soopNoticeEl       = document.getElementById('soop-notice');
@@ -28,7 +29,8 @@ const BUFFER_WARN_COUNT = 6;
 // 담는 것은 막지 않는다. 방송이 꺼진 채널도 센다.
 const SOOP_PLAY_LIMIT = 4;
 
-export function renderWatchlist(list, favoriteList) {
+// favoriteKeys — 즐겨찾기에 든 채널의 열쇠 모음(Set)
+export function renderWatchlist(list, favoriteKeys) {
   const container = currentViewListDiv;
   if (!container) return;
   container.innerHTML = '';
@@ -51,12 +53,12 @@ export function renderWatchlist(list, favoriteList) {
   }
 
   list.forEach((streamer, index) => {
-    container.appendChild(buildStreamerItem(streamer, index, list, favoriteList));
+    container.appendChild(buildStreamerItem(streamer, index, list, favoriteKeys));
   });
 }
 
 // ── 시청 목록 항목 DOM 생성 ──
-function buildStreamerItem(streamer, index, list, favoriteList) {
+function buildStreamerItem(streamer, index, list, favoriteKeys) {
   const itemDiv = document.createElement('div');
   itemDiv.style.display = 'flex';
   itemDiv.style.justifyContent = 'space-between';
@@ -91,7 +93,7 @@ function buildStreamerItem(streamer, index, list, favoriteList) {
 
   // ★ 즐겨찾기 — 등록만 되고 해제는 되지 않는다.
   // 이미 등록된 항목은 노란 별로 표시만 하고 잠근다. 해제는 즐겨찾기 목록에서 한다.
-  const inFav = (favoriteList || []).some(s => s.channelId === streamer.channelId);
+  const inFav = favoriteKeys.has(channelKey(streamer));
   const btnFav = document.createElement('button');
   btnFav.textContent = inFav ? '★' : '☆';
   setTitle(btnFav, inFav ? 'popup.favInTitle' : 'popup.favAddTitle');
@@ -102,7 +104,7 @@ function buildStreamerItem(streamer, index, list, favoriteList) {
   if (!inFav) {
     btnFav.addEventListener('click', (e) => {
       e.stopPropagation();
-      const item = { channelId: streamer.channelId, name: streamer.name, platform: streamer.platform || 'chzzk' };
+      const item = { channelId: streamer.channelId, name: streamer.name, platform: channelPlatform(streamer) };
       addToFavoriteRoot(item, (added) => {
         if (!added) return;
         showToast(t('popup.favAdded', { name: streamer.name }), 'success');
@@ -182,8 +184,7 @@ export function initWatchlistEvents(deps) {
       }
     }
 
-    const isSame = s => s.channelId === channelId && s.platform === platform;
-    addToCurrentView({ channelId, name, platform }, isSame, (added) => {
+    addToCurrentView({ channelId, name, platform }, (added) => {
       if (!added) {
         showToast(t('popup.alreadyWatching'), 'error');
         return;

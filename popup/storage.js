@@ -2,7 +2,8 @@
 // 시청 목록 · 즐겨찾기 · 설정을 읽고 쓴다. 화면은 건드리지 않는다.
 // 알림을 띄우고 화면을 다시 그리는 일은 부른 쪽이 한다.
 
-import { collectAllChannelIds } from './favorite-model.js';
+import { collectAllChannelKeys } from './favorite-model.js';
+import { channelKey } from '../shared/channel.js';
 
 // ── 즐겨찾기 트리 로드 (구 favoriteMasterList에서 자동 마이그레이션) ──
 export function getFavoriteTree(callback) {
@@ -26,7 +27,7 @@ export function saveFavoriteTree(tree, callback) {
 // 트리 어디에든 이미 있으면 더하지 않는다. callback에는 더했는지를 준다.
 export function addToFavoriteRoot(item, callback) {
   getFavoriteTree((tree) => {
-    if (collectAllChannelIds(tree).has(item.channelId)) { callback(false); return; }
+    if (collectAllChannelKeys(tree).has(channelKey(item))) { callback(false); return; }
     tree.items.push(item);
     saveFavoriteTree(tree, () => callback(true));
   });
@@ -40,10 +41,10 @@ export function getCurrentViewList(callback) {
 }
 
 // ── 시청 목록에 채널 하나 더하기 ──
-// 이미 있다고 볼 기준이 부르는 곳마다 달라서 함께 받는다. callback에는 더했는지를 준다.
-export function addToCurrentView(channel, isSame, callback) {
+// 이미 있으면 더하지 않는다. callback에는 더했는지를 준다.
+export function addToCurrentView(channel, callback) {
   getCurrentViewList((list) => {
-    if (list.some(isSame)) { callback(false); return; }
+    if (list.some(s => channelKey(s) === channelKey(channel))) { callback(false); return; }
     list.push(channel);
     chrome.storage.local.set({ currentViewList: list }, () => callback(true));
   });

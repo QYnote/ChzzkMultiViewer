@@ -12,6 +12,7 @@ import { initEmptyCells } from './empty-cell.js';
 import { initChatPanel, setStreamPlaying } from './chat-panel.js';
 import { markPageOpened } from './block-check.js';
 import { resolveLanguage, setLanguage, applyI18n } from '../shared/i18n.js';
+import { channelKey } from '../shared/channel.js';
 
 // ── 설정 변경 감지 (팝업에서 바꾸면 새로고침 없이 반영) ──
 chrome.storage.onChanged.addListener((changes) => {
@@ -68,7 +69,7 @@ window.addEventListener('message', (e) => {
 // ── 팝업이 알려 오는 시청 목록 변경 ──
 chrome.runtime.onMessage.addListener((message) => {
   if (message.action !== 'checkReload') return;
-  reloadIfChannelsChanged((message.currentViewList || []).map(s => s.channelId));
+  reloadIfChannelsChanged((message.currentViewList || []).map(channelKey));
 });
 
 document.addEventListener('DOMContentLoaded', () => {

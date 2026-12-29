@@ -2,21 +2,21 @@
 // 방송 칸 · 빈 칸 · 채팅창 상자 목록의 주인이다. 다른 파일은 아래 함수로만 넣고 빼고 찾는다.
 // 상자를 화면에 붙이고 떼는 일은 상자를 만든 쪽이 한다.
 
-const channelBoxes = new Map();   // 채널 ID → 방송 화면 상자
+const channelBoxes = new Map();   // 채널 열쇠 → 방송 화면 상자
 const emptyBoxes   = new Map();   // 빈 칸 ID → 빈 칸 상자
 const chatBoxes    = new Map();   // 채팅창 열쇠 → 채팅창 상자. 많아야 하나다
 
 // ── 방송 칸 ──
-export function setChannelBox(channelId, box) {
-  channelBoxes.set(channelId, box);
+export function setChannelBox(key, box) {
+  channelBoxes.set(key, box);
 }
 
-export function getChannelBox(channelId) {
-  return channelBoxes.get(channelId);
+export function getChannelBox(key) {
+  return channelBoxes.get(key);
 }
 
-export function deleteChannelBox(channelId) {
-  channelBoxes.delete(channelId);
+export function deleteChannelBox(key) {
+  channelBoxes.delete(key);
 }
 
 export function forEachChannelBox(fn) {

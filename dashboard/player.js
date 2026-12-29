@@ -20,9 +20,10 @@ import {
 import { applyAutoSync, applyProfileDisplay } from './control.js';
 import { watchPageOpen } from './block-check.js';
 import { resolveLanguage, setLanguage, applyI18n, setTitle } from '../shared/i18n.js';
+import { channelPlatform, channelKey } from '../shared/channel.js';
 
 let liveStatusTimer = null;
-let loadedViewList  = [];   // 지금 대시보드에 불러온 채널 ID들
+let loadedViewList  = [];   // 지금 대시보드에 불러온 채널의 열쇠들
 
 // ── 생방송 여부 조회 ──
 function checkLiveStatus(channelId, platform, callback) {
@@ -89,8 +90,8 @@ function updateOfflineNotice(box, channelId, iframe) {
 
 // ── 전체 채널의 방송 여부 재확인 (1분 주기) ──
 function refreshLiveStatusAll() {
-  forEachChannelBox((box, channelId) => {
-    updateOfflineNotice(box, channelId, box._iframe);
+  forEachChannelBox((box) => {
+    updateOfflineNotice(box, box.dataset.channelId, box._iframe);
   });
 }
 
@@ -114,14 +115,14 @@ export function loadDashboard() {
   }
 
   // 상자를 모두 버리고 새로 만든다. 방송이 다시 읽히므로 목록이 바뀔 때만 부른다.
-  const oldIds = [];
-  forEachChannelBox((box, channelId) => { box.remove(); oldIds.push(channelId); });
-  oldIds.forEach(deleteChannelBox);
+  const oldKeys = [];
+  forEachChannelBox((box, key) => { box.remove(); oldKeys.push(key); });
+  oldKeys.forEach(deleteChannelBox);
 
   readChatHidden(() => chrome.storage.local.get(['currentViewList', 'systemSettings'], (result) => {
     const list     = result.currentViewList || [];
     const settings = result.systemSettings  || { isAutoSync: true, limitSeconds: 10, profileDisplay: 'hover-name' };
-    loadedViewList = list.map(s => s.channelId);
+    loadedViewList = list.map(channelKey);
 
     streamerCountEl.textContent = list.length;
     emptyNotice.style.display = list.length === 0 ? 'flex' : 'none';
@@ -142,14 +143,14 @@ export function loadDashboard() {
 
     list.forEach(streamer => {
       const box = createChannelBox(streamer);
-      setChannelBox(streamer.channelId, box);
+      setChannelBox(channelKey(streamer), box);
       stageEl.appendChild(box);
     });
     updateAddEmptyButton();
 
     readLayoutTree((saved) => {
       // 목록이 저장된 배치와 다르면 이 안에서 빈 칸이 모두 빠진다
-      commitLayout(syncLayoutWithList(saved, loadedViewList, getStageRect(), !isChatHidden()));
+      commitLayout(syncLayoutWithList(saved, list, getStageRect(), !isChatHidden()));
     });
 
     liveStatusTimer = setInterval(refreshLiveStatusAll, 60000);
@@ -159,16 +160,17 @@ export function loadDashboard() {
 // ── 방송 화면 상자 만들기 ──
 // 한 번 만들면 화면 안에서 자리만 옮길 뿐, 다른 부모로 옮기지 않는다.
 function createChannelBox(streamer) {
+  const platform = channelPlatform(streamer);
   const box = document.createElement('div');
   box.className = 'cell-box';
   // 자리가 정해지기 전까지는 감춰 둔다. 배치를 계산한 뒤 배치 반영이 펼친다.
   box.style.display = 'none';
   box.dataset.channelId = streamer.channelId;
   box.dataset.name = streamer.name;
-  box.dataset.platform = streamer.platform || 'chzzk';
+  box.dataset.platform = platform;
 
   // 음량은 지정하지 않는다. 방송 페이지가 채널마다 기억해 둔 크기가 그대로 적용된다.
-  const iframe = createIframe(streamer.channelId, streamer.platform || 'chzzk');
+  const iframe = createIframe(streamer.channelId, platform);
   iframe.className = 'cell-frame';
   box._iframe = iframe;
   box._lastLatencyTime = Date.now();   // 자동 동기화가 첫 신호를 기다리는 기준 시각
@@ -182,7 +184,7 @@ function createChannelBox(streamer) {
   btnRemove.textContent = '✕';
   btnRemove.addEventListener('click', (e) => {
     e.stopPropagation();
-    removeChannelFromDashboard(streamer.channelId);
+    removeChannelFromDashboard(channelKey(streamer));
   });
   box.querySelector('.cell-toolbar').appendChild(btnRemove);
 
@@ -195,7 +197,7 @@ function createChannelBox(streamer) {
   updateOfflineNotice(box, streamer.channelId, iframe);
   watchPageOpen(box);
 
-  fetchChannelImage(streamer.channelId, streamer.platform || 'chzzk', (imageUrl) => {
+  fetchChannelImage(streamer.channelId, platform, (imageUrl) => {
     if (imageUrl) box.appendChild(createCellProfileImg(imageUrl, box));
   });
 
@@ -205,22 +207,22 @@ function createChannelBox(streamer) {
 // ── 채널 하나 닫기 ──
 // 시청 목록에서 빼고, 그 칸이 있던 자리는 형제 칸이 흡수한다.
 // 채널 칸을 모두 닫아도 빈 칸이 남아 있으면 배치를 지우지 않는다.
-function removeChannelFromDashboard(channelId) {
+function removeChannelFromDashboard(key) {
   chrome.storage.local.get(['currentViewList'], (result) => {
-    const list = (result.currentViewList || []).filter(s => s.channelId !== channelId);
+    const list = (result.currentViewList || []).filter(s => channelKey(s) !== key);
     // 저장된 목록에는 팝업에서 바꾸고 아직 반영하지 않은 채널이 섞여 있을 수 있다.
     // 그 목록으로 덮어쓰면 다음에 대시보드를 열 때 바뀐 것이 없다고 보므로, 닫은 채널만 뺀다.
-    loadedViewList = loadedViewList.filter(id => id !== channelId);
+    loadedViewList = loadedViewList.filter(k => k !== key);
 
     chrome.storage.local.set({ currentViewList: list }, () => {
-      getChannelBox(channelId)?.remove();
-      deleteChannelBox(channelId);
+      getChannelBox(key)?.remove();
+      deleteChannelBox(key);
       streamerCountEl.textContent = loadedViewList.length;
 
       updateAddEmptyButton();
-      removeChatChannel(channelId);
+      removeChatChannel(key);
 
-      commitLayout(closeLayoutChannel(getLayoutTree(), channelId));
+      commitLayout(closeLayoutChannel(getLayoutTree(), key));
     });
   });
 }
