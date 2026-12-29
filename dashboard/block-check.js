@@ -50,6 +50,18 @@ function judgeBlocked(box) {
   checkSiteAccess((granted) => showBlockNotice(granted ? 'policy' : 'permission'));
 }
 
+// 트위치 칸이 권한이 없어 열리지 않았을 때. 안내 창은 플랫폼과 상관없이 한 번만 띄운다
+export function showPermissionNotice() {
+  if (noticeShown) return;
+  noticeShown = true;
+  showBlockNotice('permission');
+}
+
+// 안내 창이 떠 있는 동안은 칸들이 가려진다
+export function isBlockNoticeOpen() {
+  return !!noticeEl && noticeEl.classList.contains('show');
+}
+
 // ── 가운데 안내 창 ──
 function showBlockNotice(reason) {
   if (!noticeEl) return;

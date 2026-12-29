@@ -24,6 +24,7 @@ export function applyAutoSync(settings) {
 
     noSignalTimer = setInterval(() => {
       forEachChannelBox(box => {
+        if (box.dataset.platform === 'twitch') return;   // 트위치 칸은 twitch-player.js가 돌본다
         const iframe = box._iframe;
         // 막힌 칸은 다시 읽어도 풀리지 않으므로 뺀다
         if (!iframe || !iframe.getAttribute('src') || box._isOffline || box._blocked || !box._lastLatencyTime) return;
@@ -41,6 +42,11 @@ export function applyAutoSync(settings) {
     delete syncBadge.dataset.i18n;
     syncBadge.textContent = '';
   }
+}
+
+// ── 허용 지연 시간 ── 자동 동기화를 껐으면 null
+export function getAutoSyncLimit() {
+  return autoSyncSettings.isAutoSync && autoSyncSettings.limitSeconds > 0 ? autoSyncSettings.limitSeconds : null;
 }
 
 // ── 딜레이 소식 처리 ──

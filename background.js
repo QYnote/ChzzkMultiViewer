@@ -4,6 +4,7 @@ import { getPlatform } from './platforms/index.js';
 chrome.runtime.onInstalled.addListener(() => {
   setupNetworkCookieRules();
   allowChzzkFramingInDashboard();
+  allowTwitchFramingInDashboard();
   injectSessionCookies();
   registerSoopMainWorldScript();
 });
@@ -11,6 +12,7 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.runtime.onStartup.addListener(() => {
   setupNetworkCookieRules();
   allowChzzkFramingInDashboard();
+  allowTwitchFramingInDashboard();
   injectSessionCookies();
 });
 
@@ -78,6 +80,34 @@ function allowChzzkFramingInDashboard() {
       }
     }]
   }).catch(e => console.error('치지직 끼워 넣기 규칙 등록 실패:', e));
+}
+
+// 트위치 재생기는 "https 주소 안에서만 끼워 넣을 수 있다"는 규칙을 응답 헤더에 싣는다.
+// 확장 화면의 주소는 https가 아니라서 이대로면 칸이 막힌다. 헤더를 걷어 내지 않고, 끼워 넣을 수
+// 있는 곳을 우리 확장 하나로 바꾼다. 범위를 좁히는 조건은 치지직과 같은 까닭으로 빼지 않는다.
+function allowTwitchFramingInDashboard() {
+  if (!chrome.declarativeNetRequest) return;
+  const TWITCH_FRAME_RULE_ID = 3002;
+  chrome.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: [TWITCH_FRAME_RULE_ID],
+    addRules: [{
+      id: TWITCH_FRAME_RULE_ID,
+      priority: 2,
+      action: {
+        type: 'modifyHeaders',
+        responseHeaders: [{
+          header: 'Content-Security-Policy',
+          operation: 'set',
+          value: `frame-ancestors chrome-extension://${chrome.runtime.id}`
+        }]
+      },
+      condition: {
+        requestDomains: ['player.twitch.tv'],
+        initiatorDomains: [chrome.runtime.id],
+        resourceTypes: ['sub_frame']
+      }
+    }]
+  }).catch(e => console.error('트위치 끼워 넣기 규칙 등록 실패:', e));
 }
 
 // 브라우저의 로그인 쿠키를 읽어 iframe 및 API 요청에 직접 주입

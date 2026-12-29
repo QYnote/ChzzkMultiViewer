@@ -28,6 +28,25 @@ import { channelKey } from '../shared/channel.js';
 //    무관하게 늘 같은 폭으로 그려야 하지만, 그러면 큰 칸이 확대되어 흐릿해진다.
 const MIN_PAGE_WIDTH = { soop: 640, chzzk: 960 };
 
+// ── 트위치 칸의 조작 줄 ──
+// 트위치 재생기는 위에 무엇이든 겹치면 멈춘다. 그래서 겹쳐 띄우지 않고 방송 화면 위쪽에 자리를
+// 따로 잡아 늘 보인다. 크게 그려도 멈추므로 영역 확대가 없고, 메뉴도 없다.
+export function createTwitchBar(streamer, onRefresh) {
+  const bar = document.createElement('div');
+  bar.className = 'cell-bar';
+  bar.innerHTML = `
+    <span class="cell-bar-name"></span>
+    <span class="cell-latency-label"></span>
+    <button class="cell-tool-btn btn-cell-refresh" data-i18n-title="dash.refresh">↻</button>
+    <button class="cell-tool-btn btn-cell-grab" data-i18n-title="dash.grab">⠿</button>
+  `;
+  applyI18n(bar);
+  bar.querySelector('.cell-bar-name').textContent = streamer.name;
+  bar.querySelector('.btn-cell-refresh').addEventListener('click', onRefresh);
+  bar.querySelector('.btn-cell-grab').addEventListener('mousedown', (e) => startCellDrag(e, channelKey(streamer)));
+  return bar;
+}
+
 export function createCellOverlay(streamer, iframe, box) {
   const overlay = document.createElement('div');
   overlay.className = 'cell-overlay';

@@ -101,7 +101,7 @@ function initFavoriteKindEvents() {
   });
 }
 
-// ── 플랫폼 서브탭 (치지직/SOOP) ──
+// ── 플랫폼 서브탭 (치지직/SOOP/트위치) ──
 function initPlatformTabEvents() {
   document.querySelectorAll('.platform-tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {

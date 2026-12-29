@@ -144,4 +144,5 @@ sequenceDiagram
 
 - 딜레이 소식이 **10초 동안 없으면** 신호가 끊긴 것으로 보고 그 칸을 다시 읽는다. 딜레이는 재생이 시작된 뒤부터 오므로, 열린 뒤 10초 안에 재생이 시작되지 않는 칸도 여기에 걸린다. SOOP의 정지 상태 소식도 신호로 친다.
 - 채팅창에서 고른 채널이 SOOP이면, 다시 읽은 칸의 첫 딜레이 소식을 받은 뒤 채팅도 새로 연다 — [Dashboard](Dashboard.md#61-soop-채팅-열기)
+- 이 그림은 치지직 · SOOP 칸의 흐름이다. 트위치 칸은 재생기와 직접 신호를 주고받는다 — [Dashboard](Dashboard.md#7-트위치-칸)
 - 판정 기준과 예외는 [Dashboard](Dashboard.md#2-자동-동기화) · [ContentScript](ContentScript.md) 참고.

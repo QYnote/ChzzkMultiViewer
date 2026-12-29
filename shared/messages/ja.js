@@ -1,4 +1,4 @@
-// ── 日本語の文言 ── 他の言語ファイルとキーを揃える。プラットフォーム名は CHZZK · SOOP と書く。
+// ── 日本語の文言 ── 他の言語ファイルとキーを揃える。プラットフォーム名は CHZZK · SOOP · TWITCH と書く。
 export default {
   // ポップアップ · ヘッダー
   'popup.siteAccessOff': '⚠ サイトへのアクセスがオフになっています',
@@ -22,6 +22,8 @@ export default {
   'popup.phChzzkId': '例: 2b3c4d... アドレスバーからコピー',
   'popup.labelSoopId': 'SOOP チャンネルID',
   'popup.phSoopId': '例: madaomm（配信URLからコピー）',
+  'popup.labelTwitchId': 'TWITCH チャンネルID',
+  'popup.phTwitchId': '例: streamer_name（配信URLの貼り付けも可）',
   'popup.labelName': '配信者名',
   'popup.phName': '例: お気に入りの配信者',
   'popup.addManual': '視聴リストに追加',
@@ -29,6 +31,7 @@ export default {
   'popup.needBoth': 'チャンネルIDと配信者名の両方を入力してください。',
   'popup.chzzkIdLength': 'CHZZK のチャンネルIDは32文字である必要があります。',
   'popup.soopIdChars': 'SOOP のチャンネルIDには英数字のみ使用できます。',
+  'popup.twitchIdChars': 'TWITCH のチャンネルIDには英数字とアンダースコア（_）のみ使用できます。チャンネルのURLも入力できます。',
   'popup.alreadyWatching': 'この配信者はすでに視聴リストに登録されています。',
   'popup.streamerAdded': '{name} を視聴リストに追加しました。',
 
@@ -45,6 +48,7 @@ export default {
   'popup.loadSoopFollowing': 'SOOP のフォローリストを読み込む',
   'popup.soopLoginNeeded': 'SOOP へのログインが必要です。',
   'popup.soopLogin': 'SOOP にログイン',
+  'popup.twitchNoFollowing': 'TWITCH のフォローリストはまだ読み込めません。上から直接追加してください。',
   'popup.loadingChzzk': 'CHZZK のフォローリストを読み込み中...',
   'popup.loadingSoop': 'SOOP のフォローリストを読み込み中...',
   'popup.noFollowing': 'フォロー中の配信者がいません。',
@@ -116,7 +120,7 @@ export default {
   'popup.setSync': '自動同期',
   'popup.syncToggle': '配信の自動同期（再読み込み）を有効にする',
   'popup.syncLimit': '許容する遅延時間（秒）',
-  'popup.disclaimer': '1. 本拡張機能は、Naver および SOOP から情報収集の妨げや削除の要請があった場合、削除されることがあります。\n2. 本プログラムの目的は「複数の配信を同時に見ること」のみで、それ以外の目的はありません。\n3. 本プログラムは、Web開発の経験がない他分野の開発者が Claude Code Pro を使って開発しました。AIだけで開発を試みた初めてのプロジェクトです。',
+  'popup.disclaimer': '1. 本拡張機能は、Naver、SOOP、Twitch から情報収集の妨げや削除の要請があった場合、削除されることがあります。\n2. 本プログラムの目的は「複数の配信を同時に見ること」のみで、それ以外の目的はありません。\n3. 本プログラムは、Web開発の経験がない他分野の開発者が Claude Code Pro を使って開発しました。AIだけで開発を試みた初めてのプロジェクトです。',
 
   // ダッシュボード · 上部バー · 案内
   'dash.watchingPrefix': '視聴中 ',
@@ -146,6 +150,9 @@ export default {
   'dash.manualWideHint': '映像の上で T キーを押してワイド表示に切り替え、クリックして閉じてください',
   'dash.refreshBtn': '↻ 再読み込み',
   'dash.offline': '配信していません',
+  'dash.twitchTooSmall': '枠が小さいため再生できません。\n枠を大きくしてください。',
+  'dash.twitchNotOpened': 'TWITCH の画面を開けませんでした。\n再読み込みしても変わらない場合は、拡張機能のアップデートが必要かもしれません。',
+  'dash.twitchNotFound': 'チャンネルが見つかりません。\nチャンネルIDを確認してください。',
 
   // ダッシュボード · チャット
   'dash.chat': 'チャット',
@@ -155,4 +162,5 @@ export default {
   'dash.chatHide': 'チャットを隠す',
   'dash.chatWaiting': '配信が再生されるとチャットが表示されます',
   'dash.chatOffline': '配信していないため、チャットを表示できません',
+  'dash.chatTwitch': 'TWITCH のチャットはまだ表示できません',
 };
