@@ -25,14 +25,14 @@
 | [볼 채널 정하기](Requirements/Functions/Channel-Selection.md) | 직접 추가 · 팔로잉에서 추가 · 시청 목록 다루기 · 대시보드에 반영 · 사이트 접근 권한 안내 · SOOP 동시 재생 안내 — 각 기대 동작 표. SOOP 동시 재생 안내의 글은 세 언어로 본다 |
 | [채널 모아 두기](Requirements/Functions/Favorites.md) | 기대 동작 표 |
 | [조합 보관·주고받기](Requirements/Functions/Saved-Lists.md) | 저장된 목록 · 공유 글 — 각 기대 동작 표 |
-| [방송 칸 띄우기](Requirements/Functions/Multiview/Stream-Cell.md) | 로그인 상태 · 끼워 넣기 제한 대응 · 그래도 막혔을 때 · 좁은 칸 축소 · 방송 꺼짐 표시 — 각 기대 동작 표 |
+| [방송 칸 띄우기](Requirements/Functions/Multiview/Stream-Cell.md) | 로그인 상태 · 끼워 넣기 제한 대응 · 그래도 막혔을 때 · 좁은 칸 축소 · 방송 꺼짐 표시 · 트위치 칸의 방송 화면 — 각 기대 동작 표 |
 | [칸 배치](Requirements/Functions/Multiview/Layout.md) | 처음 배치 · 배치 바꾸기 · 배치 기억 · 빈 칸 — 각 표 |
 | [칸 조작](Requirements/Functions/Multiview/Cell-Controls.md) | 조작 줄 · 소리 · 채널 표시 — 각 기대 동작 표 |
 | [자동 처리](Requirements/Functions/Multiview/Automation.md) | 넓은 화면 · 광고 · 자동 동기화 · 안내 · SOOP 전용 — 각 표 |
 | [채팅창](Requirements/Functions/Multiview/Chat.md) | 언제 보이나 · 채널 고르기 · 자리와 크기 · 숨기기와 다시 보기 · 다른 배치 규칙과의 관계 · 채팅 화면 — 각 표. 채팅창이 생기기 전 버전의 배치를 이어받는지도 본다 |
 | [설정](Requirements/Functions/Settings.md) | 기대 동작 표 |
 | [사용자 화면](Requirements/External-Interfaces/User-Interface.md) | 팝업·대시보드에 기능이 적힌 자리에 있는가, 알림이 적힌 대로 뜨는가 |
-| [치지직](Requirements/External-Interfaces/Chzzk.md) · [SOOP](Requirements/External-Interfaces/Soop.md) | 문서에 적힌 값이 지금도 맞는가. 기능이 멈췄을 때 여기부터 대조한다 |
+| [치지직](Requirements/External-Interfaces/Chzzk.md) · [SOOP](Requirements/External-Interfaces/Soop.md) · [트위치](Requirements/External-Interfaces/Twitch.md) | 문서에 적힌 값이 지금도 맞는가. 기능이 멈췄을 때 여기부터 대조한다 |
 | [데이터](Requirements/Data.md) | 같은 채널인지 정하는 표, 데이터끼리의 관계 표, 예전 값 변환. **저장하는 모양이 바뀌면** 공개된 버전에서 저장한 시청 목록 · 즐겨찾기 · 저장된 목록 · 배치를 이어받아 그대로 보이는지도 본다 |
 | [제약](Requirements/Constraints.md) | 받는 권한이 표와 같은가. **권한이 바뀌면 배포 전에 반드시 드러낸다** |
 | [품질 속성](Requirements/Quality-Attributes.md) | 끊기지 않음 · 보안 · 데이터 보호 · 호환 — 각 표 |
@@ -44,8 +44,8 @@
 | # | 할 일 | 합격 |
 |---|---|---|
 | 1 | 확장을 새로고침하고 팝업을 연다 | 시청 목록·즐겨찾기·저장 목록이 그대로 보인다 |
-| 2 | 치지직 채널 하나, SOOP 채널 하나를 시청 목록에 넣고 대시보드를 연다 | 두 칸 모두 방송이 뜬다. 로그인돼 있으면 로그인된 화면이다 |
-| 3 | 칸 경계를 끌고, 두 칸의 자리를 바꾼다 | 방송이 끊기지 않는다 |
+| 2 | 치지직 · SOOP · 트위치 채널을 하나씩 시청 목록에 넣고 대시보드를 연다 | 세 칸 모두 방송이 뜬다. 치지직과 SOOP은 로그인돼 있으면 로그인된 화면이다. 트위치 칸에 마우스를 올려도 멈추지 않는다 |
+| 3 | 칸 경계를 끌고, 두 칸의 자리를 바꾸고, 다른 탭에 다녀온다 | 방송이 끊기지 않는다. 트위치 칸은 멈췄더라도 저절로 이어진다 |
 | 4 | 대시보드를 닫았다 다시 연다 | 바꾼 배치가 그대로다 |
 | 5 | 잠시 지켜본다 | 넓은 화면으로 바뀌고, 열자마자 칸이 다시 읽히지 않는다 |
 | 6 | 팝업에서 채널 하나를 빼고 대시보드 열기를 누른다 | 그 칸이 사라지고 옆 칸이 자리를 채운다 |
