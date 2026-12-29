@@ -144,7 +144,5 @@ source/
     ├── main_icon_48.png   확장 관리 페이지 아이콘
     ├── main_icon_128.png  웹스토어 아이콘
     ├── icon.png           원본 아이콘
-    ├── chzzk_icon_16.jpg  팝업 내 치지직 플랫폼 아이콘
-    ├── soop_icon_16.jpg   팝업 내 SOOP 플랫폼 아이콘
-    └── twitch_icon_16.png 팝업 내 트위치 플랫폼 아이콘
+    └── official/          플랫폼이 만든 아이콘. Git에 올리지 않는다 (치지직 · SOOP · 트위치)
 ```
