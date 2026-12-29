@@ -82,16 +82,20 @@ function allowChzzkFramingInDashboard() {
   }).catch(e => console.error('치지직 끼워 넣기 규칙 등록 실패:', e));
 }
 
-// 트위치 재생기는 "https 주소 안에서만 끼워 넣을 수 있다"는 규칙을 응답 헤더에 싣는다.
-// 확장 화면의 주소는 https가 아니라서 이대로면 칸이 막힌다. 헤더를 걷어 내지 않고, 끼워 넣을 수
+// 트위치 재생기와 채팅은 "https 주소 안에서만 끼워 넣을 수 있다"는 규칙을 응답 헤더에 싣는다.
+// 확장 화면의 주소는 https가 아니라서 이대로면 막힌다. 헤더를 걷어 내지 않고, 끼워 넣을 수
 // 있는 곳을 우리 확장 하나로 바꾼다. 범위를 좁히는 조건은 치지직과 같은 까닭으로 빼지 않는다.
+// 권한은 www.twitch.tv 전체로 받을 수밖에 없지만, 규칙은 채팅 주소에만 건다.
 function allowTwitchFramingInDashboard() {
   if (!chrome.declarativeNetRequest) return;
-  const TWITCH_FRAME_RULE_ID = 3002;
+  const targets = [
+    { id: 3002, requestDomains: ['player.twitch.tv'] },
+    { id: 3003, urlFilter: '||www.twitch.tv/embed/*/chat?' }
+  ];
   chrome.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds: [TWITCH_FRAME_RULE_ID],
-    addRules: [{
-      id: TWITCH_FRAME_RULE_ID,
+    removeRuleIds: targets.map(target => target.id),
+    addRules: targets.map(({ id, ...where }) => ({
+      id,
       priority: 2,
       action: {
         type: 'modifyHeaders',
@@ -102,11 +106,11 @@ function allowTwitchFramingInDashboard() {
         }]
       },
       condition: {
-        requestDomains: ['player.twitch.tv'],
+        ...where,
         initiatorDomains: [chrome.runtime.id],
         resourceTypes: ['sub_frame']
       }
-    }]
+    }))
   }).catch(e => console.error('트위치 끼워 넣기 규칙 등록 실패:', e));
 }
 

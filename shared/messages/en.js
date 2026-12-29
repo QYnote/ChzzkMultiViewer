@@ -162,5 +162,4 @@ export default {
   'dash.chatHide': 'Hide chat',
   'dash.chatWaiting': 'Chat will appear once the stream starts playing',
   'dash.chatOffline': 'Chat is unavailable while the channel is offline',
-  'dash.chatTwitch': 'TWITCH chat is not available yet',
 };
