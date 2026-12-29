@@ -1,16 +1,18 @@
 // ── 즐겨찾기 트리 계산 ──
 // 트리를 읽고 고치는 계산만 한다. 저장소와 화면은 건드리지 않는다.
 
+import { channelKey } from '../shared/channel.js';
+
 // ── 폴더 ID 생성 ──
 export function generateFolderId() {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
 }
 
-// ── 트리에서 모든 channelId 수집 ──
-export function collectAllChannelIds(node) {
-  const ids = new Set((node.items || []).map(i => i.channelId));
-  (node.folders || []).forEach(f => collectAllChannelIds(f).forEach(id => ids.add(id)));
-  return ids;
+// ── 트리에 든 모든 채널의 열쇠 모으기 ──
+export function collectAllChannelKeys(node) {
+  const keys = new Set((node.items || []).map(channelKey));
+  (node.folders || []).forEach(f => collectAllChannelKeys(f).forEach(key => keys.add(key)));
+  return keys;
 }
 
 // ── ID로 폴더 노드 탐색 ──
@@ -34,9 +36,9 @@ export function findParentOfFolder(node, folderId) {
 }
 
 // ── 트리에서 항목 제거 ──
-export function removeItemFromTree(node, channelId) {
-  node.items = (node.items || []).filter(i => i.channelId !== channelId);
-  (node.folders || []).forEach(f => removeItemFromTree(f, channelId));
+export function removeItemFromTree(node, key) {
+  node.items = (node.items || []).filter(i => channelKey(i) !== key);
+  (node.folders || []).forEach(f => removeItemFromTree(f, key));
 }
 
 // ── 트리에서 폴더 채취 (제거 후 반환) ──

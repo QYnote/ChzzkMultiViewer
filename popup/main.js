@@ -6,7 +6,7 @@
 // 화면이 이 파일을 직접 가져다 쓰면 서로를 부르는 고리가 생기기 때문이다.
 
 import { getViewListAndSettings, getFavoriteTree } from './storage.js';
-import { collectAllChannelIds } from './favorite-model.js';
+import { collectAllChannelKeys } from './favorite-model.js';
 import { renderWatchlist, initWatchlistEvents } from './watchlist.js';
 import { renderFavoriteTree, initFavoriteTree } from './favorite-tree.js';
 import { initFollowingEvents, initSoopFollowingEvents, applyFollowingSiteAccess } from './following.js';
@@ -26,9 +26,7 @@ function refreshAll() {
     renderSettings(settings);
 
     getFavoriteTree((tree) => {
-      const allFavIds = collectAllChannelIds(tree);
-      const favListForWatchlist = [...allFavIds].map(id => ({ channelId: id }));
-      renderWatchlist(currentList, favListForWatchlist);
+      renderWatchlist(currentList, collectAllChannelKeys(tree));
       renderFavoriteTree(tree, currentList);
       renderSavedLists();
     });

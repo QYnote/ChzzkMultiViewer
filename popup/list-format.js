@@ -10,6 +10,8 @@
 // 표식과 목록 이름을 담던 첫 줄은 없앴다. 우리 글인지는 채널 줄이 한 개라도
 // 읽히는지로 판단하며, 목록 이름은 글에 담기지 않는다.
 
+import { channelKey } from '../shared/channel.js';
+
 const SHARE_FIELD_SEP = '|';
 
 // 글에 적히는 플랫폼 이름. 표시 언어와 상관없이 늘 이 이름으로 쓴다.
@@ -58,9 +60,10 @@ export function parseShareText(text) {
 
     // 모르는 플랫폼은 건너뛴다. 앞으로 지원 플랫폼이 늘어날 때를 위해서다.
     if (!platform || !channelId || !channelName) { skipped++; return; }
-    if (channels.some(c => c.channelId === channelId)) return;
+    const channel = { channelId, name: channelName, platform };
+    if (channels.some(c => channelKey(c) === channelKey(channel))) return;
 
-    channels.push({ channelId, name: channelName, platform });
+    channels.push(channel);
   });
 
   return { channels, skipped };

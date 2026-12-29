@@ -2,9 +2,10 @@
 // 치지직·SOOP 팔로잉 목록을 불러와 보여 주고, 즐겨찾기·시청 목록에 더한다.
 
 import { getFavoriteTree, addToFavoriteRoot, getCurrentViewList, addToCurrentView } from './storage.js';
-import { collectAllChannelIds } from './favorite-model.js';
+import { collectAllChannelKeys } from './favorite-model.js';
 import { setMiniButtonStyle } from './ui.js';
 import { t, setText } from '../shared/i18n.js';
+import { channelKey } from '../shared/channel.js';
 
 const btnLoadFollowing           = document.getElementById('btn-load-following');
 const loginRequiredGuide         = document.getElementById('login-required-guide');
@@ -74,7 +75,7 @@ function renderSoopFollowingList(streamerList) {
 
   getCurrentViewList((currentList) => {
     getFavoriteTree((tree) => {
-      const allFavIds = collectAllChannelIds(tree);
+      const allFavKeys = collectAllChannelKeys(tree);
 
       streamerList.forEach(item => {
         const channelId   = item.user_id;
@@ -82,8 +83,10 @@ function renderSoopFollowingList(streamerList) {
         const isLive      = item.is_live === true;
         if (!channelId || !channelName) return;
 
-        const inCurrent  = currentList.some(s => s.channelId === channelId && s.platform === 'soop');
-        const inFavorite = allFavIds.has(channelId);
+        const channel    = { channelId, name: channelName, platform: 'soop' };
+        const key        = channelKey(channel);
+        const inCurrent  = currentList.some(s => channelKey(s) === key);
+        const inFavorite = allFavKeys.has(key);
 
         const row = document.createElement('div');
         row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:6px 2px; border-bottom:1px solid #f2f2f2; font-size:12px;';
@@ -117,7 +120,7 @@ function renderSoopFollowingList(streamerList) {
         setMiniButtonStyle(btnFav, inFavorite ? '#e6a817' : '#bbb');
         btnFav.disabled = inFavorite;
         btnFav.addEventListener('click', () => {
-          addToFavoriteRoot({ channelId, name: channelName, platform: 'soop' }, (added) => {
+          addToFavoriteRoot(channel, (added) => {
             if (!added) return;
             setText(btnFav, 'popup.favOn');
             btnFav.style.backgroundColor = '#e6a817';
@@ -131,8 +134,7 @@ function renderSoopFollowingList(streamerList) {
         setMiniButtonStyle(btnAdd, inCurrent ? '#bbb' : '#3B9ED6');
         btnAdd.disabled = inCurrent;
         btnAdd.addEventListener('click', () => {
-          const isSame = s => s.channelId === channelId && s.platform === 'soop';
-          addToCurrentView({ channelId, name: channelName, platform: 'soop' }, isSame, (added) => {
+          addToCurrentView(channel, (added) => {
             if (!added) return;
             setText(btnAdd, 'popup.added');
             btnAdd.style.backgroundColor = '#bbb';
@@ -329,7 +331,7 @@ function renderFollowingApiList(followList) {
 
   getCurrentViewList((currentList) => {
     getFavoriteTree((tree) => {
-      const allFavIds = collectAllChannelIds(tree);
+      const allFavKeys = collectAllChannelKeys(tree);
 
       followList.forEach(item => {
         const channelId   = item.channelId   ?? item.channel?.channelId;
@@ -337,8 +339,10 @@ function renderFollowingApiList(followList) {
         const isLive      = item.openLive    ?? item.streamer?.openLive ?? false;
         if (!channelId || !channelName) return;
 
-        const inCurrent  = currentList.some(s => s.channelId === channelId);
-        const inFavorite = allFavIds.has(channelId);
+        const channel    = { channelId, name: channelName, platform: 'chzzk' };
+        const key        = channelKey(channel);
+        const inCurrent  = currentList.some(s => channelKey(s) === key);
+        const inFavorite = allFavKeys.has(key);
 
         const row = document.createElement('div');
         row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:6px 2px; border-bottom:1px solid #f2f2f2; font-size:12px;';
@@ -372,7 +376,7 @@ function renderFollowingApiList(followList) {
         setMiniButtonStyle(btnFav, inFavorite ? '#e6a817' : '#bbb');
         btnFav.disabled = inFavorite;
         btnFav.addEventListener('click', () => {
-          addToFavoriteRoot({ channelId, name: channelName }, (added) => {
+          addToFavoriteRoot(channel, (added) => {
             if (!added) return;
             setText(btnFav, 'popup.favOn');
             btnFav.style.backgroundColor = '#e6a817';
@@ -386,8 +390,7 @@ function renderFollowingApiList(followList) {
         setMiniButtonStyle(btnAdd, inCurrent ? '#bbb' : '#3B9ED6');
         btnAdd.disabled = inCurrent;
         btnAdd.addEventListener('click', () => {
-          const isSame = s => s.channelId === channelId;
-          addToCurrentView({ channelId, name: channelName, platform: 'chzzk' }, isSame, (added) => {
+          addToCurrentView(channel, (added) => {
             if (!added) return;
             setText(btnAdd, 'popup.added');
             btnAdd.style.backgroundColor = '#bbb';
