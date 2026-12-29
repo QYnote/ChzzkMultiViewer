@@ -162,5 +162,4 @@ export default {
   'dash.chatHide': 'チャットを隠す',
   'dash.chatWaiting': '配信が再生されるとチャットが表示されます',
   'dash.chatOffline': '配信していないため、チャットを表示できません',
-  'dash.chatTwitch': 'TWITCH のチャットはまだ表示できません',
 };

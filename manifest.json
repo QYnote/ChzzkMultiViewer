@@ -17,7 +17,8 @@
         "https://*.sooplive.com/*",
         "https://*.sooplive.co.kr/*",
         "https://myapi.sooplive.com/*",
-        "https://player.twitch.tv/*"
+        "https://player.twitch.tv/*",
+        "https://www.twitch.tv/*"
     ],
     "background": {
         "service_worker": "background.js",

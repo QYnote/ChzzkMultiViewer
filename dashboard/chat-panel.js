@@ -6,7 +6,7 @@
 // 배치 트리에 채팅창이 들고 나는 규칙은 배치 계산이 맡는다. 여기서는 트리에 채팅창이 있으면
 // 상자를 만들고 없으면 버린다. 상자는 한 번 만들면 자리만 옮길 뿐 다른 부모로 옮기지 않는다.
 //
-// 채팅 페이지는 플랫폼이 만든 화면을 그대로 띄운다. 치지직은 주소를 넣으면 뜨고, SOOP은 그 채널의
+// 채팅 페이지는 플랫폼이 만든 화면을 그대로 띄운다. 치지직과 트위치는 주소를 넣으면 뜨고, SOOP은 그 채널의
 // 방송 칸이 열어 줘야 떠서 칸이 재생될 때까지 안내를 보여 준다. 방송 칸을 위한 처리(자동 동기화, 막힌 칸
 // 알아채기 등)는 방송 칸 상자만 돌아보므로 채팅창에는 닿지 않는다.
 
@@ -32,7 +32,7 @@ let hidden      = false;
 let channels    = [];     // 콤보박스에 늘어놓을 채널 { channelId, name, platform }. 시청 목록 순서
 let selectedKey = null;   // 고른 채널의 열쇠. 저장하지 않으므로 대시보드를 열면 첫 채널부터 시작한다
 
-// 방송 칸이 여는 채팅(SOOP)이 어디까지 왔는지 { key, step }. 치지직이면 null
+// 방송 칸이 여는 채팅(SOOP)이 어디까지 왔는지 { key, step }. 그 밖의 플랫폼이면 null
 //   'preparing' 자리를 잡아 둘 페이지를 읽는 중 → 'ready' 열 수 있음 → 'opening' 방송 칸에 시킴 → 'open' 떠 있음
 let streamChat = null;
 
@@ -144,13 +144,7 @@ function showSelectedChat(box) {
   if (!channel) return;   // 채널이 하나도 없으면 곧이어 배치에서 채팅창이 빠진다
 
   const frame = box.querySelector('.chat-frame');
-  const source = getPlatform(channel.platform).buildChatSource(channel.channelId);
-  if (!source) {
-    showNoChat(box, frame);
-    return;
-  }
-
-  const { url, openedByStream } = source;
+  const { url, openedByStream } = getPlatform(channel.platform).buildChatSource(channel.channelId);
   if (openedByStream) {
     showStreamChat(box, frame, url);
     return;
@@ -160,16 +154,6 @@ function showSelectedChat(box) {
   frame.hidden = false;
   box.querySelector('.chat-notice').hidden = true;
   if (frame.getAttribute('src') !== url) frame.src = url;
-}
-
-// ── 띄울 채팅이 없는 플랫폼 (트위치) ──
-function showNoChat(box, frame) {
-  streamChat = null;
-  if (frame.getAttribute('src')) frame.src = 'about:blank';   // 전에 보던 채팅을 비운다
-  frame.hidden = true;
-  const notice = box.querySelector('.chat-notice');
-  notice.hidden = false;
-  setText(notice, 'dash.chatTwitch');
 }
 
 // ── 방송 칸이 여는 채팅 (SOOP) ──

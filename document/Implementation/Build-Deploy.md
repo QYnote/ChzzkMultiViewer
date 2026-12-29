@@ -71,7 +71,7 @@
 | `permissions`: `declarativeNetRequest` | 네트워크 규칙 |
 | `permissions`: `cookies` | 쿠키 읽기 |
 | `permissions`: `scripting` | 스크립트 등록 (SOOP MAIN 월드) |
-| `host_permissions`: 치지직·네이버·SOOP·트위치 재생기 주소 | 사이트 접근 |
+| `host_permissions`: 치지직·네이버·SOOP·트위치(재생기 · 채팅) 주소 | 사이트 접근 |
 
 - 권한을 더하거나 넓히면 배포 보고에 **바뀐 항목과 웹 스토어 심사용 사유**를 함께 드러낸다.
 
