@@ -150,6 +150,65 @@
       user-select: none;
     }
 
+    /* ── 트위치 칸 ── */
+    /* 재생기 위에 1px이라도 겹치면 멈춘다. 조작 줄을 위에 따로 두고, 칸 경계를 잡는 자리
+       (칸 안쪽으로 4px)와도 겹치지 않게 가장자리를 비운다. */
+    .cell-box.is-twitch {
+      display: flex;
+      flex-direction: column;
+      padding: 0 5px 5px;
+      box-sizing: border-box;
+    }
+
+    .cell-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+    }
+
+    .cell-bar-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 딜레이를 아직 모르면 빈 배지를 보이지 않는다 */
+    .cell-bar .cell-latency-label:empty {
+      display: none;
+    }
+
+    .cell-bar-screen {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .cell-bar-notice {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      background: #0d0e12;
+      color: #9ca3af;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      white-space: pre-line;
+    }
+
+    .cell-bar-notice[hidden] {
+      display: none;
+    }
+
     /* ── 채팅창 ── */
     /* 위쪽 줄은 늘 보이고, 채팅 페이지는 그 아래에서 시작해 서로 가리지 않는다. */
     .cell-box.is-chat {
@@ -585,7 +644,7 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
     }
 
-    /* ── 치지직 칸이 막혔을 때의 안내 창 ── */
+    /* ── 칸이 막혔을 때의 안내 창 ── */
     #block-notice {
       position: fixed;
       inset: 0;
@@ -690,7 +749,7 @@
     </div>
   </div>
 
-  <!-- 치지직 칸이 막혔을 때의 안내 창. 문구는 막힌 원인에 따라 스크립트가 채운다 -->
+  <!-- 칸이 막혔을 때의 안내 창. 문구는 막힌 원인에 따라 스크립트가 채운다 -->
   <div id="block-notice">
     <div class="block-notice-box">
       <p id="block-notice-message"></p>

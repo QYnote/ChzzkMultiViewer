@@ -1,4 +1,4 @@
-// ── 한국어 문구 ── 다른 언어 파일과 열쇠가 같아야 한다. 플랫폼 이름은 CHZZK · SOOP로 쓴다.
+// ── 한국어 문구 ── 다른 언어 파일과 열쇠가 같아야 한다. 플랫폼 이름은 CHZZK · SOOP · TWITCH로 쓴다.
 export default {
   // 팝업 · 머리
   'popup.siteAccessOff': '⚠ 사이트 접근 권한이 꺼져 있습니다',
@@ -22,6 +22,8 @@ export default {
   'popup.phChzzkId': '예: 2b3c4d... 주소창에서 복사',
   'popup.labelSoopId': 'SOOP 채널 ID',
   'popup.phSoopId': '예: madaomm (방송 URL에서 복사)',
+  'popup.labelTwitchId': 'TWITCH 채널 ID',
+  'popup.phTwitchId': '예: streamer_name (방송 주소를 붙여넣어도 됩니다)',
   'popup.labelName': '스트리머 이름',
   'popup.phName': '예: 홍길동 라이브',
   'popup.addManual': '시청 목록에 추가',
@@ -29,6 +31,7 @@ export default {
   'popup.needBoth': '채널 고유 ID와 스트리머 별명을 모두 입력해 주세요.',
   'popup.chzzkIdLength': 'CHZZK 채널 ID는 32자리 문자열이어야 합니다.',
   'popup.soopIdChars': 'SOOP 채널 ID는 영문자와 숫자만 사용 가능합니다.',
+  'popup.twitchIdChars': 'TWITCH 채널 ID는 영문자, 숫자, 밑줄(_)만 사용 가능합니다. 채널 주소도 넣을 수 있습니다.',
   'popup.alreadyWatching': '이미 현재 시청 목록에 등록되어 있는 스트리머입니다.',
   'popup.streamerAdded': '{name} 스트리머가 시청 목록에 추가되었습니다.',
 
@@ -45,6 +48,7 @@ export default {
   'popup.loadSoopFollowing': '내 SOOP 팔로잉 목록 불러오기',
   'popup.soopLoginNeeded': 'SOOP 로그인이 필요합니다.',
   'popup.soopLogin': 'SOOP 로그인하기',
+  'popup.twitchNoFollowing': 'TWITCH 팔로잉 목록은 아직 불러올 수 없습니다. 위에서 직접 추가해 주세요.',
   'popup.loadingChzzk': 'CHZZK 팔로잉 목록 조회 중...',
   'popup.loadingSoop': 'SOOP 팔로잉 목록 조회 중...',
   'popup.noFollowing': '팔로우 중인 스트리머가 없습니다.',
@@ -116,7 +120,7 @@ export default {
   'popup.setSync': '자동 동기화',
   'popup.syncToggle': '방송 자동 동기화(새로고침) 활성화',
   'popup.syncLimit': '허용 지연 시간 (초)',
-  'popup.disclaimer': "1. 본 확장프로그램은 Naver 및 Soop의 정보수집 방해 또는 삭제 요청 시 삭제될 수 있습니다.\n2. 본 프로그램 개발 목적은 단순히 '여러 동시화면 보기 위함'이며 그 외의 목적은 없음을 알려드립니다.\n3. 본 프로그램은 웹개발을 모르는 타언어 개발자가 Claude Code Pro를 이용하여 개발하였습니다. 처음으로 AI만을 이용하여 개발을 시도해 본 프로젝트입니다.",
+  'popup.disclaimer': "1. 본 확장프로그램은 Naver, Soop 및 Twitch의 정보수집 방해 또는 삭제 요청 시 삭제될 수 있습니다.\n2. 본 프로그램 개발 목적은 단순히 '여러 동시화면 보기 위함'이며 그 외의 목적은 없음을 알려드립니다.\n3. 본 프로그램은 웹개발을 모르는 타언어 개발자가 Claude Code Pro를 이용하여 개발하였습니다. 처음으로 AI만을 이용하여 개발을 시도해 본 프로젝트입니다.",
 
   // 대시보드 · 위쪽 막대 · 안내
   'dash.watchingPrefix': '시청 중 ',
@@ -146,6 +150,9 @@ export default {
   'dash.manualWideHint': '영상 위에서 T 키를 눌러 와이드 화면으로 전환 후 클릭하여 닫기',
   'dash.refreshBtn': '↻ 새로고침',
   'dash.offline': '방송중이 아닙니다',
+  'dash.twitchTooSmall': '칸이 작아 재생할 수 없습니다.\n칸을 키워 주세요.',
+  'dash.twitchNotOpened': 'TWITCH 화면을 열지 못했습니다.\n새로고침해도 같으면 확장 업데이트가 필요할 수 있습니다.',
+  'dash.twitchNotFound': '채널을 찾을 수 없습니다.\n채널 ID를 확인해 주세요.',
 
   // 대시보드 · 채팅창
   'dash.chat': '채팅창',
@@ -155,4 +162,5 @@ export default {
   'dash.chatHide': '채팅창 숨기기',
   'dash.chatWaiting': '방송이 재생되면 채팅이 나옵니다',
   'dash.chatOffline': '방송이 꺼져 있어 채팅을 볼 수 없습니다',
+  'dash.chatTwitch': 'TWITCH 채팅은 아직 볼 수 없습니다',
 };

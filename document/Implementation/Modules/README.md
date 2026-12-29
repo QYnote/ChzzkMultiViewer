@@ -15,7 +15,7 @@
 | [Popup](Popup.md) | 확장 팝업 페이지 | 시청 목록·즐겨찾기·저장된 목록·설정 관리, 대시보드 열기 |
 | [Dashboard](Dashboard.md) | 확장 페이지 탭 | 방송 칸 조립, 배치, 채팅창, 자동 동기화 |
 | [ContentScript](ContentScript.md) | 방송 페이지 안 (콘텐츠 스크립트) | 딜레이 측정, 넓은 화면 전환, 채팅 접기, 광고 건너뛰기, SOOP 채팅 열기 · 따라잡기 |
-| [Platforms](Platforms.md) | Background · Dashboard에 각각 로드되는 공유 코드 | 치지직·SOOP 차이를 같은 모양으로 감쌈 |
+| [Platforms](Platforms.md) | Background · Dashboard에 각각 로드되는 공유 코드 | 치지직·SOOP·트위치 차이를 같은 모양으로 감쌈 |
 
 | 흐름 문서 | 다루는 내용 |
 |---|---|
@@ -52,8 +52,9 @@ graph LR
   Background -.->|스크립트 등록| SoopMain[SOOP 전용 스크립트]
 ```
 
-- Platforms는 역방향 의존이 없다. Popup은 Platforms를 로드하지 않는다.
-- ContentScript는 Dashboard에 소식을 보낸다. Dashboard가 보내는 지시는 **SOOP 칸에 보내는 둘 — 채팅 열기와 따라잡기**뿐이고, 칸을 다시 읽을 때는 방송 화면의 주소를 다시 넣을 뿐이다.
+- Platforms는 역방향 의존이 없다. Popup은 어댑터를 쓰지 않고, 입력한 글에서 트위치 채널 ID를 꺼내는 계산만 가져다 쓴다.
+- ContentScript는 Dashboard에 소식을 보낸다. Dashboard가 ContentScript에 보내는 지시는 **SOOP 칸에 보내는 둘 — 채팅 열기와 따라잡기**뿐이고, 칸을 다시 읽을 때는 방송 화면의 주소를 다시 넣을 뿐이다.
+- 트위치 칸에는 ContentScript가 붙지 않는다. Dashboard가 트위치 재생기와 직접 신호를 주고받는다.
 - Popup은 치지직 로그인 여부를 판단하려고 쿠키를 **직접** 본다. 있는지만 보는 것이라 Background를 거치지 않는다.
 
 ### 3. 통신 규칙
@@ -68,6 +69,7 @@ graph LR
 | Dashboard ↔ 브라우저 저장소 | 읽기·쓰기 + 변경 감지 | 시청 목록·배치·채팅창 숨김 여부 읽기, 칸을 닫을 때 시청 목록·배치 쓰기, 채팅창을 숨기거나 다시 볼 때 숨김 여부 쓰기, 설정 변경 감지 |
 | 방송 화면 → Dashboard | 창 사이 메시지 | 방송 페이지 열림 · 딜레이 · 넓은 화면 전환 결과 · 광고 상태 · 정지 상태(SOOP) |
 | Dashboard → SOOP 방송 화면 | 창 사이 메시지 | 채팅창 자리에 채팅 열기, 따라잡기 |
+| 트위치 재생기 ↔ Dashboard | 창 사이 메시지 (트위치가 정한 형식) | 받기: 재생 상태 · 딜레이 · 멈춤 · 오류. 보내기: 멈춤 · 재생 |
 | Background ↔ 브라우저 | 쿠키 조회 · 선언적 네트워크 규칙 | 로그인 쿠키 싣기, 끼워 넣기 제한 걷어 내기 |
 | Background → 브라우저 | 스크립트 등록 | SOOP 전용 스크립트를 페이지와 같은 실행 영역에 등록 |
 
@@ -102,6 +104,7 @@ source/
 ├── platforms/             [Platforms]
 │   ├── chzzk.js           치지직 어댑터 (생방송 상태, 프로필, 팔로잉, 방송·채팅 주소)
 │   ├── soop.js            SOOP 어댑터 (생방송 상태, 프로필, 팔로잉, 방송 주소, 채팅 자리를 잡아 둘 주소)
+│   ├── twitch.js          트위치 어댑터 (재생기 주소), 입력한 글에서 채널 ID 꺼내기
 │   └── index.js           어댑터 진입점 (getPlatform만 내놓는다)
 ├── popup.html             [Popup] 팝업 UI (시청목록 / 기타설정 2탭)
 ├── popup/                 (괄호 안은 Popup 문서의 부분 이름)
@@ -132,6 +135,7 @@ source/
 │   ├── frame.js           (방송 화면) 방송 화면 만들기, 주소
 │   ├── notices.js         (칸 안 안내) 초기화·수동 최대화·방송 꺼짐 안내
 │   ├── block-check.js     (막힌 칸 알아채기) 열림 소식 기다리기, 원인 판별, 가운데 안내 창
+│   ├── twitch-player.js   (트위치 칸) 재생기 신호 받기, 이어서 재생, 따라잡기, 재생할 수 없는 까닭 안내
 │   ├── player.js          (칸 불러오기) 시청 목록 읽기, 방송 칸 만들기·닫기, 생방송 조회
 │   └── control.js         (자동 동기화 · 표시 방식) 딜레이 판정, 무신호 확인, 채널 표시 방식
 └── resources/
@@ -141,5 +145,6 @@ source/
     ├── main_icon_128.png  웹스토어 아이콘
     ├── icon.png           원본 아이콘
     ├── chzzk_icon_16.jpg  팝업 내 치지직 플랫폼 아이콘
-    └── soop_icon_16.jpg   팝업 내 SOOP 플랫폼 아이콘
+    ├── soop_icon_16.jpg   팝업 내 SOOP 플랫폼 아이콘
+    └── twitch_icon_16.png 팝업 내 트위치 플랫폼 아이콘
 ```

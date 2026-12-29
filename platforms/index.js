@@ -3,10 +3,12 @@
 
 import { ChzzkAdapter } from './chzzk.js';
 import { SoopAdapter } from './soop.js';
+import { TwitchAdapter } from './twitch.js';
 
 const PLATFORMS = {
   chzzk: ChzzkAdapter,
   soop: SoopAdapter,
+  twitch: TwitchAdapter,
 };
 
 export function getPlatform(id) {

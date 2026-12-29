@@ -6,7 +6,7 @@ import {
   removeItemFromTree, extractFolderFromTree, removeFolderFromTree
 } from './favorite-model.js';
 import { saveFavoriteTree, addToCurrentView } from './storage.js';
-import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
+import { showToast, setMiniButtonStyle, createLiveBadge, platformIconSrc } from './ui.js';
 import { renderWatchlist } from './watchlist.js';
 import { t, setText } from '../shared/i18n.js';
 import { channelPlatform, channelKey } from '../shared/channel.js';
@@ -131,9 +131,7 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
 
   const iconEl = document.createElement('img');
   iconEl.className = 'platform-icon';
-  iconEl.src = (channel.platform === 'soop')
-    ? 'resources/soop_icon_16.jpg'
-    : 'resources/chzzk_icon_16.jpg';
+  iconEl.src = platformIconSrc(channel.platform);
   iconEl.alt = '';
   left.appendChild(iconEl);
 

@@ -1,4 +1,4 @@
-// ── English messages ── Keys must match the other language files. Platform names are CHZZK · SOOP.
+// ── English messages ── Keys must match the other language files. Platform names are CHZZK · SOOP · TWITCH.
 export default {
   // Popup · header
   'popup.siteAccessOff': '⚠ Site access is turned off',
@@ -22,6 +22,8 @@ export default {
   'popup.phChzzkId': 'e.g. 2b3c4d... copy from the address bar',
   'popup.labelSoopId': 'SOOP Channel ID',
   'popup.phSoopId': 'e.g. madaomm (copy from the stream URL)',
+  'popup.labelTwitchId': 'TWITCH Channel ID',
+  'popup.phTwitchId': 'e.g. streamer_name (or paste the channel URL)',
   'popup.labelName': 'Streamer Name',
   'popup.phName': 'e.g. My Favorite Streamer',
   'popup.addManual': 'Add to Watch List',
@@ -29,6 +31,7 @@ export default {
   'popup.needBoth': 'Please enter both the channel ID and the streamer name.',
   'popup.chzzkIdLength': 'A CHZZK channel ID must be 32 characters long.',
   'popup.soopIdChars': 'A SOOP channel ID may contain only letters and numbers.',
+  'popup.twitchIdChars': 'A TWITCH channel ID may contain only letters, numbers and underscores (_). You can also enter the channel URL.',
   'popup.alreadyWatching': 'This streamer is already in your watch list.',
   'popup.streamerAdded': 'Added {name} to your watch list.',
 
@@ -45,6 +48,7 @@ export default {
   'popup.loadSoopFollowing': 'Load My SOOP Following List',
   'popup.soopLoginNeeded': 'You need to log in to SOOP.',
   'popup.soopLogin': 'Log in to SOOP',
+  'popup.twitchNoFollowing': 'Loading your TWITCH following list is not supported yet. Please add channels manually above.',
   'popup.loadingChzzk': 'Loading CHZZK following list...',
   'popup.loadingSoop': 'Loading SOOP following list...',
   'popup.noFollowing': 'You are not following any streamers.',
@@ -116,7 +120,7 @@ export default {
   'popup.setSync': 'Auto Sync',
   'popup.syncToggle': 'Enable automatic stream sync (reload)',
   'popup.syncLimit': 'Allowed delay (seconds)',
-  'popup.disclaimer': "1. This extension may be removed if Naver or SOOP objects to its data collection or requests its removal.\n2. The only purpose of this program is to watch several streams at once.\n3. This program was built with Claude Code Pro by a developer from another programming field with no web development experience. It is a first attempt at building a project entirely with AI.",
+  'popup.disclaimer': "1. This extension may be removed if Naver, SOOP or Twitch objects to its data collection or requests its removal.\n2. The only purpose of this program is to watch several streams at once.\n3. This program was built with Claude Code Pro by a developer from another programming field with no web development experience. It is a first attempt at building a project entirely with AI.",
 
   // Dashboard · top bar · notices
   'dash.watchingPrefix': 'Watching ',
@@ -146,6 +150,9 @@ export default {
   'dash.manualWideHint': 'Press T on the video to switch to wide mode, then click to close',
   'dash.refreshBtn': '↻ Reload',
   'dash.offline': 'Not live',
+  'dash.twitchTooSmall': 'This cell is too small to play.\nPlease make it larger.',
+  'dash.twitchNotOpened': 'Could not open the TWITCH player.\nIf reloading does not help, the extension may need an update.',
+  'dash.twitchNotFound': 'Channel not found.\nPlease check the channel ID.',
 
   // Dashboard · chat
   'dash.chat': 'Chat',
@@ -155,4 +162,5 @@ export default {
   'dash.chatHide': 'Hide chat',
   'dash.chatWaiting': 'Chat will appear once the stream starts playing',
   'dash.chatOffline': 'Chat is unavailable while the channel is offline',
+  'dash.chatTwitch': 'TWITCH chat is not available yet',
 };

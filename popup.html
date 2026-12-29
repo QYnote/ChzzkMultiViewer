@@ -473,11 +473,15 @@
               <button class="platform-tab-btn" data-platform="soop">
                 <img class="platform-icon" src="resources/soop_icon_16.jpg" alt="">SOOP
               </button>
+              <button class="platform-tab-btn" data-platform="twitch">
+                <img class="platform-icon" src="resources/twitch_icon_16.png" alt="">TWITCH
+              </button>
             </div>
 
             <!-- 숨김 라디오: 기존 watchlist.js 호환용 -->
             <input type="radio" name="platform-select" value="chzzk" checked style="display:none;">
             <input type="radio" name="platform-select" value="soop" style="display:none;">
+            <input type="radio" name="platform-select" value="twitch" style="display:none;">
 
             <!-- 직접 추가 폼 -->
             <div class="input-group">
@@ -513,6 +517,14 @@
               </div>
               <div id="soop-following-sync-container" style="display:none;">
                 <div class="following-list" id="soop-following-api-list"></div>
+              </div>
+            </div>
+
+            <!-- 트위치 팔로잉 (아직 불러올 수 없다는 안내) -->
+            <div id="twitch-following-section" style="display:none;">
+              <div class="divider" data-i18n="popup.orFollowing">또는 팔로잉 목록에서 추가</div>
+              <div class="login-guide">
+                <p data-i18n="popup.twitchNoFollowing">트위치 팔로잉 목록은 아직 불러올 수 없습니다.</p>
               </div>
             </div>
 

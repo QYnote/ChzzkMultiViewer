@@ -16,7 +16,8 @@
         "https://*.naver.com/*",
         "https://*.sooplive.com/*",
         "https://*.sooplive.co.kr/*",
-        "https://myapi.sooplive.com/*"
+        "https://myapi.sooplive.com/*",
+        "https://player.twitch.tv/*"
     ],
     "background": {
         "service_worker": "background.js",

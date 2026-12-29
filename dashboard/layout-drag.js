@@ -18,6 +18,12 @@ const DROP_EDGE_RATIO = 0.25;   // 칸 가장자리로 볼 범위 (나머지 가
 const STAGE_END_PX    = 40;     // 대시보드의 왼쪽·오른쪽 끝으로 볼 범위 (채팅창만)
 const DRAG_START_PX   = 5;      // 이만큼 움직여야 끌기로 본다
 
+let draggingCell = false;   // 끄는 동안 이름표와 놓을 자리 표시가 칸을 가린다
+
+export function isDraggingCell() {
+  return draggingCell;
+}
+
 // ── 채팅창을 놓을 대시보드 끝 ──
 // 끝에 놓으면 위아래 전체 높이를 차지한다. 이미 그 끝에 있으면 놓을 자리로 치지 않는다.
 // 끝이 아니면 undefined를 돌려주어 칸을 기준으로 다시 찾게 한다.
@@ -115,6 +121,7 @@ export function startCellDrag(e, sourceId) {
 
   function begin() {
     dragging = true;
+    draggingCell = true;
 
     // 방송 화면이 마우스를 가로채면 놓을 자리를 못 읽는다
     document.querySelectorAll('iframe').forEach(f => f.style.pointerEvents = 'none');
@@ -154,6 +161,7 @@ export function startCellDrag(e, sourceId) {
     document.removeEventListener('mouseup', onMouseUp);
     document.removeEventListener('keydown', onKeyDown);
     if (!dragging) return;
+    draggingCell = false;
 
     indicator?.remove();
     ghost?.remove();

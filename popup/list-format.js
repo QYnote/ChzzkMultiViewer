@@ -3,6 +3,7 @@
 //
 //   CHZZK|채널고유ID|닉네임
 //   SOOP|채널고유ID|닉네임
+//   TWITCH|채널고유ID|닉네임
 //
 // ⚠️ 이 형식은 배포되는 순간 바꾸기 어려운 약속이 된다. 남이 보낸 글을 우리가
 //    읽어야 하므로, 형식을 바꾸면 예전에 오간 글을 읽지 못한다.
@@ -11,16 +12,17 @@
 // 읽히는지로 판단하며, 목록 이름은 글에 담기지 않는다.
 
 import { channelKey } from '../shared/channel.js';
+import { parseTwitchChannelId } from '../platforms/twitch.js';
 
 const SHARE_FIELD_SEP = '|';
 
 // 글에 적히는 플랫폼 이름. 표시 언어와 상관없이 늘 이 이름으로 쓴다.
 // 구분자를 세로줄로 둔 까닭은 닉네임에 공백이 흔해서다. 공백으로 나누면 이름이 잘린다.
-const SHARE_PLATFORM_LABEL = { chzzk: 'CHZZK', soop: 'SOOP' };
+const SHARE_PLATFORM_LABEL = { chzzk: 'CHZZK', soop: 'SOOP', twitch: 'TWITCH' };
 
 // 읽을 때 함께 받아 주는 예전 이름. 표시 언어를 들이기 전(v3.3.0까지)에는 '치지직'으로 썼다.
 // ⚠️ 그 버전들은 CHZZK를 모르므로, 새 글의 치지직 줄을 읽지 못한다.
-const SHARE_PLATFORM_ALIASES = { chzzk: ['치지직'], soop: [] };
+const SHARE_PLATFORM_ALIASES = { chzzk: ['치지직'], soop: [], twitch: [] };
 
 function platformFromShareLabel(label) {
   const lowered = String(label).trim().toLowerCase();
@@ -54,7 +56,7 @@ export function parseShareText(text) {
     if (parts.length < 3) { skipped++; return; }
 
     const platform  = platformFromShareLabel(parts[0]);
-    const channelId = parts[1].trim();
+    const channelId = platform === 'twitch' ? parseTwitchChannelId(parts[1]) : parts[1].trim();
     // 닉네임에 구분자가 들어 있어도 잃지 않도록 나머지를 도로 잇는다
     const channelName = parts.slice(2).join(SHARE_FIELD_SEP).trim();
 

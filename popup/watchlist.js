@@ -2,9 +2,10 @@
 // 왼쪽 시청 목록과 채널 추가 화면의 직접 추가를 다룬다.
 
 import { addToFavoriteRoot, addToCurrentView, removeFromCurrentView } from './storage.js';
-import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
+import { showToast, setMiniButtonStyle, createLiveBadge, platformIconSrc } from './ui.js';
 import { t, setText, setTitle, setPlaceholder } from '../shared/i18n.js';
 import { channelPlatform, channelKey } from '../shared/channel.js';
+import { parseTwitchChannelId } from '../platforms/twitch.js';
 
 const currentViewListDiv = document.getElementById('current-view-list');
 const soopNoticeEl       = document.getElementById('soop-notice');
@@ -72,9 +73,7 @@ function buildStreamerItem(streamer, index, list, favoriteKeys) {
 
   const iconEl = document.createElement('img');
   iconEl.className = 'platform-icon';
-  iconEl.src = (streamer.platform === 'soop')
-    ? 'resources/soop_icon_16.jpg'
-    : 'resources/chzzk_icon_16.jpg';
+  iconEl.src = platformIconSrc(streamer.platform);
   iconEl.alt = '';
   textSpan.appendChild(iconEl);
 
@@ -133,22 +132,25 @@ export function initWatchlistEvents(deps) {
   // 플랫폼 선택 시 채널 ID 라벨/플레이스홀더 변경 + 팔로잉 섹션 토글
   document.querySelectorAll('input[name="platform-select"]').forEach(radio => {
     radio.addEventListener('change', () => {
-      const chzzkSection = document.getElementById('chzzk-following-section');
-      const soopSection  = document.getElementById('soop-following-section');
-      const isSoop = radio.value === 'soop';
+      const platform = radio.value;
 
       if (inputChannelId && labelChannelId) {
-        if (isSoop) {
+        if (platform === 'soop') {
           setText(labelChannelId, 'popup.labelSoopId');
           setPlaceholder(inputChannelId, 'popup.phSoopId');
+        } else if (platform === 'twitch') {
+          setText(labelChannelId, 'popup.labelTwitchId');
+          setPlaceholder(inputChannelId, 'popup.phTwitchId');
         } else {
           setText(labelChannelId, 'popup.labelChzzkId');
           setPlaceholder(inputChannelId, 'popup.phChzzkId');
         }
       }
 
-      if (chzzkSection) chzzkSection.style.display = isSoop ? 'none' : '';
-      if (soopSection)  soopSection.style.display  = isSoop ? '' : 'none';
+      ['chzzk', 'soop', 'twitch'].forEach(id => {
+        const section = document.getElementById(`${id}-following-section`);
+        if (section) section.style.display = id === platform ? '' : 'none';
+      });
     });
   });
 
@@ -163,7 +165,7 @@ export function initWatchlistEvents(deps) {
   }
 
   btnAddManual.addEventListener('click', () => {
-    const channelId = inputChannelId.value.trim();
+    let channelId = inputChannelId.value.trim();
     const name = inputStreamerName.value.trim();
     const platform = document.querySelector('input[name="platform-select"]:checked')?.value || 'chzzk';
 
@@ -180,6 +182,12 @@ export function initWatchlistEvents(deps) {
     } else if (platform === 'soop') {
       if (!/^[a-z0-9]+$/i.test(channelId)) {
         showToast(t('popup.soopIdChars'), 'error');
+        return;
+      }
+    } else if (platform === 'twitch') {
+      channelId = parseTwitchChannelId(channelId);
+      if (!channelId) {
+        showToast(t('popup.twitchIdChars'), 'error');
         return;
       }
     }

@@ -131,7 +131,7 @@ function fillChannelOptions(box) {
   select.replaceChildren(...channels.map(c => {
     const option = document.createElement('option');
     option.value = channelKey(c);
-    option.textContent = `${c.name} (${c.platform === 'soop' ? 'SOOP' : 'CHZZK'})`;
+    option.textContent = `${c.name} (${c.platform.toUpperCase()})`;
     return option;
   }));
   if (selectedKey) select.value = selectedKey;
@@ -144,7 +144,13 @@ function showSelectedChat(box) {
   if (!channel) return;   // 채널이 하나도 없으면 곧이어 배치에서 채팅창이 빠진다
 
   const frame = box.querySelector('.chat-frame');
-  const { url, openedByStream } = getPlatform(channel.platform).buildChatSource(channel.channelId);
+  const source = getPlatform(channel.platform).buildChatSource(channel.channelId);
+  if (!source) {
+    showNoChat(box, frame);
+    return;
+  }
+
+  const { url, openedByStream } = source;
   if (openedByStream) {
     showStreamChat(box, frame, url);
     return;
@@ -154,6 +160,16 @@ function showSelectedChat(box) {
   frame.hidden = false;
   box.querySelector('.chat-notice').hidden = true;
   if (frame.getAttribute('src') !== url) frame.src = url;
+}
+
+// ── 띄울 채팅이 없는 플랫폼 (트위치) ──
+function showNoChat(box, frame) {
+  streamChat = null;
+  if (frame.getAttribute('src')) frame.src = 'about:blank';   // 전에 보던 채팅을 비운다
+  frame.hidden = true;
+  const notice = box.querySelector('.chat-notice');
+  notice.hidden = false;
+  setText(notice, 'dash.chatTwitch');
 }
 
 // ── 방송 칸이 여는 채팅 (SOOP) ──
