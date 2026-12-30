@@ -38,6 +38,38 @@
 - 재생기와 채팅 화면에 똑같이 걸린다.
 - 대응: [방송 화면](../Functions/Multiview/Stream-Cell.md#2-끼워-넣기-제한-대응) · [채팅 화면](../Functions/Multiview/Chat.md#63-트위치)
 
+#### 1.4 로그인과 조회
+
+트위치가 공식 문서로 안내하는 방법이다. 로그인하면 **토큰**(허락받았다는 증표)을 받아 조회할 때마다 함께 보낸다.
+
+| 용도 | 주소 | 필요한 허락 |
+|---|---|---|
+| 확인 코드 받기 | `https://id.twitch.tv/oauth2/device` | — |
+| 토큰 받기 · 새로 받기 | `https://id.twitch.tv/oauth2/token` | — |
+| 토큰이 유효한지 확인 | `https://id.twitch.tv/oauth2/validate` | — |
+| 토큰 거두기 | `https://id.twitch.tv/oauth2/revoke` | — |
+| 팔로잉한 채널 | `https://api.twitch.tv/helix/channels/followed` | `user:read:follows` |
+| 팔로잉한 채널 중 방송 중인 것 | `https://api.twitch.tv/helix/streams/followed` | `user:read:follows` |
+| 채널이 방송 중인지 | `https://api.twitch.tv/helix/streams` | 없음 (토큰은 필요) |
+| 채널의 이름과 프로필 사진 | `https://api.twitch.tv/helix/users` | 없음 (토큰은 필요) |
+
+| 트위치가 정한 것 | 값 |
+|---|---|
+| 로그인 방식 | 기기 코드 방식(Device Code Grant Flow). 확인 코드를 받아 트위치 화면에서 허용하면 토큰이 나온다 |
+| 앱의 종류 | `Public`. **비밀 키(Client Secret) 없이** 앱 등록 번호(Client ID)만으로 토큰을 받는다. 트위치는 앱 등록 번호를 공개된 값으로 본다 |
+| 확인 코드의 기한 | 문서의 예시는 30분이다. 응답에 실린 값을 따른다 |
+| 토큰의 기한 | 약 4시간. 함께 받은 갱신용 토큰으로 새로 받는다 |
+| 갱신용 토큰 | **한 번만** 쓸 수 있고 쓸 때마다 새것을 받는다. 받은 지 30일이 지나면 쓸 수 없다 |
+| 유효 확인 | 앱이 시작할 때와 그 뒤 **1시간마다** 해야 한다. 하지 않으면 등록을 거두거나 속도를 늦출 수 있다 |
+| 목록 한 번에 받는 수 | 최대 100개. 이어 받는 표시가 없을 때까지 되풀이한다 |
+| 방송 중이 아닌 채널 | 방송 조회의 답에 들어 있지 않다 |
+| 없는 채널 | 사용자 조회의 답에 들어 있지 않다 |
+| 조회 횟수 | 사용자마다 1분 단위로 센다. 넘으면 429로 답한다 |
+
+- 출처: [토큰 받기](https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/) · [갱신](https://dev.twitch.tv/docs/authentication/refresh-tokens/) · [유효 확인](https://dev.twitch.tv/docs/authentication/validate-tokens/) · [앱 등록](https://dev.twitch.tv/docs/authentication/register-app/) · [조회 안내](https://dev.twitch.tv/docs/api/guide/) (모두 영어)
+- 두 주소는 다른 사이트에서 보내는 요청을 받아 준다. 사이트 접근 권한이 없는 확장에서 불러도 답이 온다 (2026-12-30 확인)
+- 대응: [트위치 로그인](../Functions/Channel-Selection.md#7-트위치-로그인)
+
 ### 2. 재생기의 동작
 
 #### 2.1 재생 조건
@@ -116,6 +148,20 @@
 - 채팅의 최소 크기는 문서에 없다.
 - 대응: [트위치 채팅](../Functions/Multiview/Chat.md#63-트위치)
 
+#### 2.6 방송 미리보기 그림
+
+트위치가 방송 목록에 쓰는 작은 그림이다. 주소는 공식 방송 조회의 답에 실려 오는 것과 같은 모양이지만, **조회 없이 직접 여는 방법은 문서에 없어** 예고 없이 바뀔 수 있다. 2026-12-30에 확인했다.
+
+| 항목 | 값 |
+|---|---|
+| 주소 | `https://static-cdn.jtvnw.net/previews-ttv/live_user_{채널ID}-{가로}x{세로}.jpg` |
+| 방송 중인 채널 | 그림이 온다 |
+| 방송이 꺼진 채널 · 없는 채널 | "그림 없음" 그림의 주소로 넘긴다. 둘을 구분할 수 없다 |
+| 바뀌는 데 걸리는 시간 | 같은 그림을 방송 중이면 최대 5분, 꺼져 있으면 최대 1분 다시 쓴다 |
+| 사이트 접근 권한 | 없어도 넘겼는지 알 수 있다 |
+
+- 대응: [시청 목록 다루기](../Functions/Channel-Selection.md#3-시청-목록-다루기)
+
 ### 3. 상표
 
 - 트위치를 가리키는 데에는 로고를 쓸 수 있다. 색과 모양을 바꾸지 않고, 트위치가 만들거나 보증한 것처럼 보이게 하지 않으며, 제품 이름에 넣지 않는다. 광고·제품 시연 같은 홍보물에 쓰는 것은 대체로 허락하지 않는다 — [Trademark (영어)](https://legal.twitch.com/en/legal/trademark/)
@@ -128,4 +174,5 @@
 | 열어 둔 채 방송이 시작되거나 끝날 때 | `online` · `offline`이 오지 않으면 주기적으로 다시 읽는 방법을 더한다 |
 | 실제 창을 띄운 크롬과 웨일에서 다른 탭으로 갈 때 | 멈추지 않으면 [이어서 재생](../Functions/Multiview/Stream-Cell.md#52-멈춘-뒤-이어서-재생)의 조건에서 뺀다 |
 | 트위치에 로그인한 상태 | 칸이 로그인된 화면으로 뜨는지 모른다 |
+| 기기 코드 로그인 전체 과정 | 앱을 등록한 뒤 실제 계정으로 확인한다. 확인 코드가 허용 화면에 미리 채워져 있지 않으면 팝업에 보이는 코드를 넣도록 안내를 고친다 |
 | 트위치에 로그인한 상태에서 채팅 쓰기 | 쓸 수 없으면 다른 방법을 비교해 사용자가 정한다. 로그인 정보를 우리가 읽어 싣는 방식은 정한 적이 없다 |
