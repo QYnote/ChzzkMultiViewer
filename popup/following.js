@@ -6,6 +6,7 @@ import { collectAllChannelKeys } from './favorite-model.js';
 import { setMiniButtonStyle } from './ui.js';
 import { t, setText } from '../shared/i18n.js';
 import { channelKey } from '../shared/channel.js';
+import { TWITCH_FOLLOWING_PAGE_URL } from '../platforms/twitch.js';
 
 const btnLoadFollowing           = document.getElementById('btn-load-following');
 const loginRequiredGuide         = document.getElementById('login-required-guide');
@@ -236,21 +237,62 @@ export function initTwitchFollowingEvents(deps) {
   }
 
   if (!btnLoadTwitchFollowing) return;
-  btnLoadTwitchFollowing.addEventListener('click', () => {
+  btnLoadTwitchFollowing.addEventListener('click', async () => {
+    btnLoadTwitchFollowing.disabled = true;
     twitchFollowingSyncContainer.style.display = 'block';
-    showListMessage(twitchFollowingApiListDiv, '#666', 'popup.loadingTwitch');
+    const showCount = count => showListMessage(twitchFollowingApiListDiv, '#666', 'popup.loadingTwitch', { count });
 
-    const showError = (debugInfo) => showErrorUI(debugInfo, twitchFollowingApiListDiv, 'https://www.twitch.tv', 'popup.openTwitchHome');
-    chrome.runtime.sendMessage({ action: 'fetchFollowingList', platform: 'twitch' }, (response) => {
-      if (chrome.runtime.lastError) {
-        showError(t('popup.runtimeError', { msg: chrome.runtime.lastError.message }));
-      } else if (!response?.success) {
-        showError(response?.httpStatus ? `HTTP ${response.httpStatus}` : (response?.error || t('popup.unknownError')));
-      } else {
-        renderStreamerList(twitchFollowingApiListDiv, 'twitch', response.data);
-      }
-    });
+    try {
+      showCount(0);
+      const channels = await readTwitchFollowing(showCount);
+      renderStreamerList(twitchFollowingApiListDiv, 'twitch', await Promise.all(channels.map(addLiveStatus)));
+    } catch (error) {
+      showErrorUI(error.message, twitchFollowingApiListDiv, 'https://www.twitch.tv', 'popup.openTwitchHome');
+    } finally {
+      btnLoadTwitchFollowing.disabled = false;
+    }
   });
+}
+
+// ── 트위치 팔로잉 화면에서 채널 읽기 ──
+// 화면을 팝업 뒤에 보이지 않게 띄운다. 읽는 일은 그 화면 안의 content.js가 하고, 여기서는 소식을 받는다.
+// ⚠️ display:none이나 팝업 바깥 자리로 숨기지 않는다. 브라우저가 화면을 그리지 않아 채널이 더 나오지 않는다.
+function readTwitchFollowing(onCount) {
+  const SILENCE_LIMIT_MS = 15000;   // 로그인 화면으로 넘어가는 등 화면이 막히면 소식이 오지 않는다
+  return new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed; left:0; top:0; width:1600px; height:2400px; border:0; opacity:0; z-index:-1; pointer-events:none;';
+    frame.src = TWITCH_FOLLOWING_PAGE_URL;
+
+    let silenceTimer;
+    let shownCount = 0;
+    const finish = (settle, value) => {
+      clearTimeout(silenceTimer);
+      window.removeEventListener('message', onMessage);
+      frame.remove();
+      settle(value);
+    };
+    const waitForNext = () => {
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(() => finish(reject, new Error(t('popup.twitchFollowingFailed'))), SILENCE_LIMIT_MS);
+    };
+    const onMessage = ({ source, origin, data }) => {
+      if (source !== frame.contentWindow || origin !== 'https://www.twitch.tv' || data?.type !== 'mv-twitch-following') return;
+      if (data.failed) return finish(reject, new Error(t('popup.twitchFollowingFailed')));
+      if (data.done) return finish(resolve, data.channels);
+      waitForNext();
+      if (data.channels.length !== shownCount) onCount(shownCount = data.channels.length);
+    };
+
+    window.addEventListener('message', onMessage);
+    waitForNext();
+    document.body.appendChild(frame);
+  });
+}
+
+async function addLiveStatus(channel) {
+  const status = await chrome.runtime.sendMessage({ action: 'fetchChannelLiveStatus', platform: 'twitch', channelId: channel.channelId });
+  return { ...channel, isLive: status?.openLive === true };
 }
 
 // ── 치지직 팔로잉 목록 불러오기 이벤트 ──

@@ -14,7 +14,7 @@
 | [Background](Background.md) | 서비스 워커 | 로그인 쿠키 싣기 · 끼워 넣기 제한 해제 규칙, 팔로잉·생방송 조회 대리, SOOP · 트위치 전용 스크립트 등록 |
 | [Popup](Popup.md) | 확장 팝업 페이지 | 시청 목록·즐겨찾기·저장된 목록·설정 관리, 대시보드 열기 |
 | [Dashboard](Dashboard.md) | 확장 페이지 탭 | 방송 칸 조립, 배치, 채팅창, 자동 동기화 |
-| [ContentScript](ContentScript.md) | 방송 페이지 안 (콘텐츠 스크립트) | 딜레이 측정, 넓은 화면 전환, 채팅 접기, 광고 건너뛰기, SOOP 채팅 열기, SOOP · 트위치 따라잡기 |
+| [ContentScript](ContentScript.md) | 방송 페이지 안 (콘텐츠 스크립트) | 딜레이 측정, 넓은 화면 전환, 채팅 접기, 광고 건너뛰기, SOOP 채팅 열기, SOOP · 트위치 따라잡기, 트위치 팔로잉 화면 읽기 |
 | [Platforms](Platforms.md) | Background · Dashboard에 각각 로드되는 공유 코드 | 치지직·SOOP·트위치 차이를 같은 모양으로 감쌈 |
 
 | 흐름 문서 | 다루는 내용 |
@@ -46,13 +46,14 @@ graph LR
   Dashboard -->|요청| Background
   Dashboard -->|읽기·쓰기 + 설정 변경 감지| Storage
   ContentScript -->|소식| Dashboard
+  ContentScript -->|트위치 팔로잉| Popup
 
   Background --> Platforms
   Background -->|쿠키 조회 · 네트워크 규칙| BrowserNet
   Background -.->|스크립트 등록| SoopMain[SOOP · 트위치 전용 스크립트]
 ```
 
-- Platforms는 역방향 의존이 없다. Popup은 어댑터를 쓰지 않고, 입력한 글에서 트위치 채널 ID를 꺼내는 계산만 가져다 쓴다.
+- Platforms는 역방향 의존이 없다. Popup은 어댑터를 쓰지 않고, 입력한 글에서 트위치 채널 ID를 꺼내는 계산과 트위치 팔로잉 화면의 주소만 가져다 쓴다.
 - ContentScript는 Dashboard에 소식을 보낸다. Dashboard가 ContentScript에 보내는 지시는 **채팅 열기(SOOP)와 따라잡기(SOOP · 트위치)**뿐이고, 칸을 다시 읽을 때는 방송 화면의 주소를 다시 넣을 뿐이다.
 - Popup은 치지직과 트위치의 로그인 여부를 판단하려고 쿠키를 **직접** 본다. 있는지만 보는 것이라 Background를 거치지 않는다.
 
@@ -60,7 +61,8 @@ graph LR
 
 | 구간 | 방식 | 용도 |
 |---|---|---|
-| Popup → Background | 확장 메시지 요청·응답 | 팔로잉 목록 · 생방송 상태 · SOOP 로그인 여부 조회 |
+| Popup → Background | 확장 메시지 요청·응답 | 팔로잉 목록(치지직 · SOOP) · 생방송 상태 · SOOP 로그인 여부 조회 |
+| 트위치 팔로잉 화면 → Popup | 창 사이 메시지 | 읽은 채널 |
 | Popup ↔ 브라우저 저장소 | 읽기·쓰기 | 시청 목록 · 즐겨찾기 · 저장된 목록 · 설정 |
 | Popup → Dashboard 탭 | 탭에 보내는 확장 메시지 | 대시보드 열기를 눌렀을 때 지금 시청 목록 전달 |
 | Popup → 브라우저 쿠키 | 읽기 | 치지직 · 트위치 로그인 여부 판단 |
@@ -103,7 +105,7 @@ source/
 ├── platforms/             [Platforms]
 │   ├── chzzk.js           치지직 어댑터 (생방송 상태, 프로필, 팔로잉, 방송·채팅 주소)
 │   ├── soop.js            SOOP 어댑터 (생방송 상태, 프로필, 팔로잉, 방송 주소, 채팅 자리를 잡아 둘 주소)
-│   ├── twitch.js          트위치 어댑터 (생방송 상태, 프로필, 팔로잉, 방송·채팅 주소), 입력한 글에서 채널 ID 꺼내기
+│   ├── twitch.js          트위치 어댑터 (생방송 상태, 프로필, 방송·채팅 주소), 팔로잉 화면 주소, 입력한 글에서 채널 ID 꺼내기
 │   └── index.js           어댑터 진입점 (getPlatform만 내놓는다)
 ├── popup.html             [Popup] 팝업 UI (시청목록 / 기타설정 2탭)
 ├── popup/                 (괄호 안은 Popup 문서의 부분 이름)

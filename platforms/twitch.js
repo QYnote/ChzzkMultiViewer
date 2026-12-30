@@ -1,9 +1,13 @@
-// 팔로잉 · 생방송 여부 · 프로필 사진은 트위치 웹사이트가 스스로 쓰는 조회 주소에 묻는다.
-// ⚠️ 트위치가 문서로 안내하지 않는 주소다. 셋이 한꺼번에 멈추면 여기부터 확인한다.
+// 생방송 여부 · 프로필 사진은 트위치 웹사이트가 스스로 쓰는 조회 주소에 묻는다.
+// ⚠️ 트위치가 문서로 안내하지 않는 주소다. 둘이 한꺼번에 멈추면 여기부터 확인한다.
 const QUERY_URL = 'https://gql.twitch.tv/gql';
 
 // 트위치 웹사이트의 공개된 번호. 트위치 페이지를 여는 누구에게나 같고, 비밀 값이 아니다.
 const WEB_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
+
+// 팔로잉은 조회로 받을 수 없다. 로그인 정보를 실어도 트위치가 거절한다. 그래서 팝업이 이 화면을
+// 보이지 않게 띄우고, 그 안의 content.js가 채널을 읽는다. mv_follow는 content.js가 알아보는 표시다.
+export const TWITCH_FOLLOWING_PAGE_URL = 'https://www.twitch.tv/directory/following/channels?mv_follow=1';
 
 export const TwitchAdapter = {
   id: 'twitch',
@@ -21,34 +25,6 @@ export const TwitchAdapter = {
     };
   },
 
-  // 한 번에 100개씩 주므로 끝까지 이어서 받는다. data는 [{ channelId, name, isLive }]다
-  async fetchFollowingList() {
-    const cookie = await chrome.cookies.get({ url: 'https://www.twitch.tv/', name: 'auth-token' });
-    if (!cookie) return { success: false };
-
-    const channels = [];
-    let after = null;
-    do {
-      const { response, data } = await askTwitch(`query($after: Cursor) {
-        currentUser { follows(first: 100, after: $after) {
-          pageInfo { hasNextPage }
-          edges { cursor node { login displayName stream { type } } }
-        } }
-      }`, { after }, cookie.value);
-      if (!response.ok) return { success: false, httpStatus: response.status };
-
-      const follows = data?.currentUser?.follows;
-      if (!follows) return { success: false };
-      channels.push(...follows.edges.map(edge => edge.node).filter(Boolean));
-      after = follows.pageInfo.hasNextPage ? follows.edges.at(-1)?.cursor : null;
-    } while (after);
-
-    return {
-      success: true,
-      data: channels.map(c => ({ channelId: c.login, name: c.displayName, isLive: isLive(c) }))
-    };
-  },
-
   async fetchLiveStatus(channelId) {
     const channel = await lookUpChannel(channelId);
     // 없는 채널도 방송 중이 아닌 것으로 본다
@@ -60,10 +36,9 @@ function isLive(channel) {
   return channel?.stream?.type === 'live';
 }
 
-// ── 조회 보내기 ── token은 로그인 정보가 필요한 조회에만 준다
-async function askTwitch(query, variables, token) {
+// ── 조회 보내기 ── 로그인 정보는 싣지 않는다
+async function askTwitch(query, variables) {
   const headers = { 'Client-Id': WEB_CLIENT_ID, 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `OAuth ${token}`;
   const response = await fetch(QUERY_URL, {
     method: 'POST', credentials: 'omit', headers, body: JSON.stringify({ query, variables })
   });

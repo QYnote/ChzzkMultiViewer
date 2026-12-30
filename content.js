@@ -3,6 +3,12 @@
 
   const params = new URLSearchParams(window.location.search);
 
+  // 트위치 팔로잉 화면은 방송 화면이 아니다. 채널만 읽고 아래 방송 처리는 하지 않는다.
+  if (params.has('mv_follow')) {
+    reportTwitchFollowing();
+    return;
+  }
+
   // 확장프로그램이 로드한 iframe에서만 동작
   if (!params.has('mv_ext')) return;
 
@@ -337,5 +343,40 @@
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
+  }
+
+  // ── 트위치 팔로잉 화면에 나온 채널 읽기 ──
+  // 화면은 끝까지 내릴 때마다 채널을 조금씩 더 보여 준다. 더 나오지 않을 때까지 내리며 읽어 팝업에 알린다.
+  function reportTwitchFollowing() {
+    const popupOrigin = `chrome-extension://${chrome.runtime.id}`;
+    if (window.location.ancestorOrigins?.[0] !== popupOrigin) return;
+
+    const TICK_MS = 250;
+    const DONE_TICKS = 5000 / TICK_MS;       // 이만큼 새 채널이 없으면 다 읽은 것으로 본다
+    const GIVE_UP_TICKS = 25000 / TICK_MS;   // 이만큼 아무것도 나오지 않으면 읽지 못한 것으로 본다
+    const channels = new Map();
+    let quietTicks = 0;
+
+    const timer = setInterval(() => {
+      const before = channels.size;
+      const cards = document.querySelectorAll('.channel-follow-listing--card');
+      cards.forEach(card => {
+        const link = card.querySelector('.user-card a[href^="/"]');
+        const channelId = link?.getAttribute('href').split(/[/?]/)[1];
+        if (channelId) channels.set(channelId.toLowerCase(), link.getAttribute('aria-label') || channelId);
+      });
+      cards[cards.length - 1]?.scrollIntoView({ block: 'end' });
+
+      quietTicks = channels.size > before ? 0 : quietTicks + 1;
+      const isEmpty = !channels.size && !!document.querySelector('[data-test-selector="no-follow-users"]');
+      const failed = !channels.size && !isEmpty && quietTicks >= GIVE_UP_TICKS;
+      const done = isEmpty || failed || (channels.size > 0 && quietTicks >= DONE_TICKS);
+      if (done) clearInterval(timer);
+
+      window.parent.postMessage({
+        type: 'mv-twitch-following', done, failed,
+        channels: [...channels].map(([channelId, name]) => ({ channelId, name }))
+      }, popupOrigin);
+    }, TICK_MS);
   }
 })();

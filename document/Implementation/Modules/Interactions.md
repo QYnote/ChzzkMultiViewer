@@ -50,6 +50,7 @@ sequenceDiagram
 ```
 
 - 버튼을 보여 줄지 정하는 **로그인 판단**은 플랫폼마다 다르다. 치지직과 트위치는 팝업이 브라우저 쿠키를 직접 보고, SOOP은 Background에 확인을 맡긴다 — [치지직](../../Requirements/External-Interfaces/Chzzk.md) · [SOOP](../../Requirements/External-Interfaces/Soop.md) · [트위치](../../Requirements/External-Interfaces/Twitch.md)
+- 이 그림은 치지직 · SOOP의 흐름이다. 트위치는 팔로잉 화면을 띄워 읽는다 — [Popup](Popup.md#트위치-팔로잉-읽기)
 - 조회가 실패하면 실패 안내와 함께 그 플랫폼 홈으로 가는 링크를 보여 준다.
 
 ### 3. 대시보드 열기
