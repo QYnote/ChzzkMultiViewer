@@ -19,6 +19,7 @@
 | [요구사항](document/Requirements/README.md) | 요소 분해 트리, 기능별 기대 동작, 외부 인터페이스, 데이터, 제약, 품질 속성 |
 | [검증](document/Verification.md) | 무엇을 확인해야 완성으로 치는가 |
 | [구현](document/Implementation/README.md) | 기술 선택, 모듈, 빌드·배포, Git |
+| [개인정보처리방침](document/Privacy-Policy.md) | 다루는 사용자 데이터와 두는 곳 · 보내는 곳 · 지우는 방법 (영어 · 한국어) |
 | [Changelog](document/Changelog.md) | 버전별 바뀐 점 |
 
 | 이럴 때 | 여기부터 |
