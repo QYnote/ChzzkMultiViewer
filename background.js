@@ -1,4 +1,8 @@
 import { getPlatform } from './platforms/index.js';
+import {
+  getTwitchLoginState, startTwitchLogin, reopenTwitchLogin, cancelTwitchLogin, logoutTwitch,
+  checkTwitchLogin, waitForApproval
+} from './platforms/twitch-auth.js';
 
 // 서비스 워커 가동 시 SameSite 쿠키 제한을 무력화하는 브라우저 네트워크 규칙 강제 바인딩
 chrome.runtime.onInstalled.addListener(() => {
@@ -7,6 +11,7 @@ chrome.runtime.onInstalled.addListener(() => {
   allowTwitchFramingInDashboard();
   injectSessionCookies();
   registerSoopMainWorldScript();
+  scheduleTwitchLoginCheck();
 });
 
 chrome.runtime.onStartup.addListener(() => {
@@ -14,7 +19,35 @@ chrome.runtime.onStartup.addListener(() => {
   allowChzzkFramingInDashboard();
   allowTwitchFramingInDashboard();
   injectSessionCookies();
+  scheduleTwitchLoginCheck();
 });
+
+// ── 트위치 로그인 ──
+// 방송 페이지 안에서 도는 코드는 저장소를 쓰지 않는다. 로그인 정보가 새지 않도록 읽지 못하게 막아 둔다.
+chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+
+// 허용을 기다리던 중에 배경 작업이 꺼졌다 깨어났으면 이어서 기다린다
+waitForApproval();
+
+// 트위치는 앱이 켜질 때와 그 뒤 1시간마다 로그인이 유효한지 확인하도록 요구한다
+const TWITCH_CHECK_ALARM = 'twitch-login-check';
+
+function scheduleTwitchLoginCheck() {
+  checkTwitchLogin();
+  chrome.alarms.create(TWITCH_CHECK_ALARM, { periodInMinutes: 60 });
+}
+
+chrome.alarms.onAlarm.addListener(({ name }) => {
+  if (name === TWITCH_CHECK_ALARM) checkTwitchLogin();
+});
+
+const TWITCH_LOGIN_ACTIONS = {
+  getTwitchLogin:    getTwitchLoginState,
+  startTwitchLogin,
+  reopenTwitchLogin,
+  cancelTwitchLogin,
+  logoutTwitch
+};
 
 // 사이트 접근 권한이 새로 생기면(팝업의 허용 버튼 등) 로그인 쿠키 규칙을 다시 만든다.
 // 권한이 없던 동안에는 쿠키를 읽지 못해 규칙을 만들지 못했으므로, 이대로면 브라우저를
@@ -182,6 +215,17 @@ async function injectSessionCookies() {
 
 // 팝업창 신호 수신 컨트롤러
 chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
+  const twitchAction = TWITCH_LOGIN_ACTIONS[request.action];
+  if (twitchAction) {
+    twitchAction()
+      .then(result => sendResponse({ success: true, ...result }))
+      .catch(error => {
+        console.error('트위치 로그인 처리 실패:', error);
+        sendResponse({ success: false });
+      });
+    return true;
+  }
+
   if (request.action === 'checkSoopLogin') {
     fetch('https://myapi.sooplive.com/api/favorite', {
       credentials: 'include',

@@ -9,7 +9,10 @@ import { getViewListAndSettings, getFavoriteTree } from './storage.js';
 import { collectAllChannelKeys } from './favorite-model.js';
 import { renderWatchlist, initWatchlistEvents } from './watchlist.js';
 import { renderFavoriteTree, initFavoriteTree } from './favorite-tree.js';
-import { initFollowingEvents, initSoopFollowingEvents, applyFollowingSiteAccess } from './following.js';
+import {
+  initFollowingEvents, initSoopFollowingEvents, initTwitchFollowingEvents, closeTwitchFollowing, applyFollowingSiteAccess
+} from './following.js';
+import { initTwitchLogin } from './twitch-login.js';
 import { renderSettings, initSettingsEvents } from './settings.js';
 import { renderSavedLists, initSavedListEvents } from './saved-lists.js';
 import { findDashboardTab, notifyDashboard } from './dashboard-sync.js';
@@ -124,6 +127,9 @@ function initButtonEvents() {
   initFavoriteTree(deps);
   initFollowingEvents(deps);
   initSoopFollowingEvents(deps);
+  initTwitchFollowingEvents();
+  // 로그인 여부에 따라 트위치 방송 중 표시를 알아내는 방법이 달라지므로 다시 그린다
+  initTwitchLogin({ onLoginChange: refreshAll, onLogout: closeTwitchFollowing });
   initSettingsEvents({ onLanguageChange: changeLanguage });
   initSavedListEvents(deps);
 

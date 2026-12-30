@@ -230,6 +230,17 @@ function fillTwitchBox(box, streamer, iframe, btnRemove) {
 
   box.append(bar, screen);
   initTwitchBox(box);
+
+  // 트위치에 로그인했을 때만 온다
+  fetchChannelImage(streamer.channelId, 'twitch', (imageUrl) => {
+    if (!imageUrl) return;
+    const img = document.createElement('img');
+    img.className = 'cell-bar-profile';
+    img.alt = '';
+    img.addEventListener('error', () => img.remove());
+    img.src = imageUrl;
+    bar.prepend(img);
+  });
 }
 
 // ── 채널 하나 닫기 ──
