@@ -16,23 +16,17 @@ MultiStream is a browser extension that shows several CHZZK, SOOP and Twitch str
 |---|---|---|
 | Watch list, favorites and saved lists (channel IDs, channel names, folder and list names) | To show the channels you chose | Until you delete it or remove the extension |
 | Settings, display language, screen layout, whether chat is hidden | To keep the screen the way you set it | Until you change it or remove the extension |
-| CHZZK (NAVER) login cookies and SOOP cookies | To show streams while you are logged in | See [section 2](#2-login-cookies) |
 
 Lists and settings are kept in the browser's storage for this extension. They are not synced to your other devices. Some values left by older versions, such as favorites in an older format, stay until you remove the extension.
 
 ### 2. Login cookies
 
-Browsers do not attach some login cookies to streams opened inside an extension. MultiStream therefore handles them as follows.
+MultiStream does not store the values of your login cookies or put them into requests.
 
-| Service | What MultiStream does |
-|---|---|
-| CHZZK (NAVER) | Reads three NAVER login cookies and attaches them to requests to CHZZK |
-| SOOP | Reads all cookies of the SOOP sites, including ones not related to login, and attaches them to SOOP stream and chat screens |
-| Twitch | Only checks whether a login cookie exists. It does not use or store the value. The browser itself sends Twitch cookies to Twitch |
-
-- **Where the values are kept:** To attach CHZZK and SOOP cookies, MultiStream puts their values in the browser's network rules. These rules are saved on your device and remain after you restart the browser. MultiStream does not add its own encryption to them.
-- **Where they are sent:** CHZZK cookies go only to CHZZK, and SOOP cookies go only to SOOP. The rules can also apply when CHZZK or SOOP is loaded outside MultiStream, but the destination is still that same service.
-- **When you log out:** The rules are rebuilt without the login cookies that were deleted. If MultiStream or its site access is turned off when you log out, the old values can remain until MultiStream rebuilds the rules or you remove the extension.
+- **CHZZK (NAVER) and Twitch:** MultiStream only checks whether a login cookie exists, to tell whether you are logged in.
+- **SOOP:** MultiStream does not read cookies. It asks SOOP whether you are logged in instead (see [section 3](#3-what-is-sent-to-the-streaming-services)).
+- **Why streams open logged in:** When MultiStream opens a stream or chat, or asks CHZZK or SOOP for information, your browser attaches that service's cookies by itself, as it does when you open the site in a tab.
+- **If you used v3.4.0 or earlier:** Those versions saved the values of CHZZK (NAVER) and SOOP cookies on your device. They are deleted when the updated extension is turned on. If the extension stays off because you have not accepted its new permission, the values remain until you accept it or remove the extension.
 
 MultiStream never sees your password.
 
@@ -41,7 +35,7 @@ MultiStream never sees your password.
 | When | What is sent | Where |
 |---|---|---|
 | You open a stream or chat | The channel ID | That channel's service |
-| MultiStream checks whether channels are live and gets profile pictures. This happens when lists are shown, and about once a minute while the dashboard is open | The channel ID. Login cookies may be included for CHZZK and SOOP, but not for Twitch live checks | That channel's service |
+| MultiStream checks whether channels are live and gets profile pictures. This happens when lists are shown, and about once a minute while the dashboard is open | The channel ID. For CHZZK and SOOP, your browser may attach login cookies. Twitch live checks are sent without them | That channel's service |
 | You open the popup | A request for your SOOP following list, only to check whether you are logged in to SOOP | SOOP |
 | You press the button to load your following list | A request for the list. For Twitch, MultiStream opens your Twitch following page out of view and reads the channels on it | The service you chose |
 
@@ -68,7 +62,7 @@ NAVER, SOOP and Twitch may collect information through their own stream and chat
 ### 6. How to delete your data
 
 - **Some of it:** Delete channels, folders and saved lists in the extension.
-- **All of it:** Remove MultiStream from the browser. Chrome [clears the extension's stored data](https://developer.chrome.com/docs/extensions/reference/api/storage) when it is removed. The network rules stop working and are deleted as well. Chrome's documentation does not mention this last point; we confirmed it in Chrome's public source code.
+- **All of it:** Remove MultiStream from the browser. Chrome [clears the extension's stored data](https://developer.chrome.com/docs/extensions/reference/api/storage) when it is removed.
 - Removing MultiStream does not log you out of the streaming services or delete the data they hold.
 
 ### 7. Limited Use
@@ -95,23 +89,17 @@ MultiStream은 치지직, SOOP, 트위치 방송 여러 개를 한 화면에서 
 |---|---|---|
 | 시청 목록, 즐겨찾기, 저장된 목록 (채널 ID, 채널 이름, 폴더와 목록 이름) | 고른 채널을 보여 주려고 | 직접 지우거나 확장을 삭제할 때까지 |
 | 설정, 표시 언어, 화면 배치, 채팅창 숨김 여부 | 정해 둔 화면을 그대로 보여 주려고 | 바꾸거나 확장을 삭제할 때까지 |
-| 치지직(네이버) 로그인 쿠키와 SOOP 쿠키 | 로그인한 상태로 방송을 보여 주려고 | [2. 로그인 쿠키](#2-로그인-쿠키) 참고 |
 
 목록과 설정은 브라우저가 이 확장에 내준 저장소에 두며, 다른 기기와 동기화하지 않습니다. 예전 형식의 즐겨찾기처럼 옛 버전이 남긴 일부 값은 확장을 삭제할 때까지 남습니다.
 
 ### 2. 로그인 쿠키
 
-쿠키는 웹사이트가 로그인 상태 등을 기억하려고 브라우저에 남기는 값입니다. 브라우저는 확장이 띄운 방송 화면에 일부 로그인 쿠키를 실어 주지 않습니다. 그래서 MultiStream은 쿠키를 아래와 같이 다룹니다.
+쿠키는 웹사이트가 로그인 상태 등을 기억하려고 브라우저에 남기는 값입니다. MultiStream은 로그인 쿠키의 값을 저장하거나 요청에 넣지 않습니다.
 
-| 서비스 | 하는 일 |
-|---|---|
-| 치지직(네이버) | 네이버 로그인 쿠키 3개를 읽어 치지직으로 가는 요청에 싣습니다 |
-| SOOP | 로그인과 관계없는 것까지 SOOP 사이트의 쿠키를 모두 읽어 SOOP 방송과 채팅 화면에 싣습니다 |
-| 트위치 | 로그인 쿠키가 있는지만 봅니다. 값은 쓰거나 저장하지 않습니다. 트위치 쿠키는 브라우저가 스스로 트위치에 보냅니다 |
-
-- **두는 곳:** 치지직과 SOOP 쿠키를 실으려고 그 값을 브라우저의 네트워크 규칙에 넣어 둡니다. 이 규칙은 사용자의 기기에 저장되고 브라우저를 다시 켜도 남습니다. MultiStream이 따로 암호화하지는 않습니다.
-- **보내는 곳:** 치지직 쿠키는 치지직에만, SOOP 쿠키는 SOOP에만 보냅니다. MultiStream 밖에서 치지직이나 SOOP을 불러올 때도 이 규칙이 적용될 수 있지만, 그때도 보내는 곳은 같은 서비스입니다.
-- **로그아웃하면:** 지워진 로그인 쿠키를 빼고 규칙을 다시 만듭니다. MultiStream이나 사이트 접근 권한이 꺼진 상태에서 로그아웃하면, 규칙을 다시 만들거나 확장을 삭제할 때까지 예전 값이 남을 수 있습니다.
+- **치지직(네이버)과 트위치:** 로그인했는지 알아보려고 로그인 쿠키가 있는지만 봅니다.
+- **SOOP:** 쿠키를 읽지 않습니다. 대신 로그인했는지 SOOP에 물어봅니다([3. 방송 서비스로 보내는 것](#3-방송-서비스로-보내는-것) 참고).
+- **로그인된 채로 방송이 뜨는 까닭:** MultiStream이 방송이나 채팅을 띄우거나 치지직과 SOOP에 정보를 요청할 때, 브라우저가 그 서비스의 쿠키를 스스로 싣습니다. 탭에서 그 사이트를 열 때와 같습니다.
+- **v3.4.0 이하 버전을 썼다면:** 그 버전들은 치지직(네이버)과 SOOP 쿠키의 값을 기기에 저장했습니다. 업데이트한 확장이 켜지면 그 값을 지웁니다. 새 권한을 허용하지 않아 확장이 꺼져 있으면, 허용하거나 확장을 삭제할 때까지 남습니다.
 
 MultiStream은 비밀번호를 보지 않습니다.
 
@@ -120,7 +108,7 @@ MultiStream은 비밀번호를 보지 않습니다.
 | 언제 | 보내는 것 | 받는 곳 |
 |---|---|---|
 | 방송이나 채팅을 띄울 때 | 채널 ID | 그 채널의 서비스 |
-| 방송 중인지 확인하고 프로필 사진을 받아 올 때. 목록을 보여 줄 때와, 대시보드를 열어 둔 동안 약 1분마다 확인합니다 | 채널 ID. 치지직과 SOOP에는 로그인 쿠키가 함께 갈 수 있고, 트위치의 방송 중 확인에는 싣지 않습니다 | 그 채널의 서비스 |
+| 방송 중인지 확인하고 프로필 사진을 받아 올 때. 목록을 보여 줄 때와, 대시보드를 열어 둔 동안 약 1분마다 확인합니다 | 채널 ID. 치지직과 SOOP에는 브라우저가 로그인 쿠키를 함께 실을 수 있고, 트위치의 방송 중 확인은 쿠키 없이 보냅니다 | 그 채널의 서비스 |
 | 팝업을 열 때 | SOOP에 로그인했는지 알아보려고 SOOP 팔로잉 목록을 요청합니다 | SOOP |
 | 팔로잉 불러오기 버튼을 누를 때 | 팔로잉 목록 요청. 트위치는 사용자의 팔로잉 화면을 보이지 않게 띄워 채널을 읽습니다 | 고른 서비스 |
 
@@ -147,7 +135,7 @@ MultiStream은 비밀번호를 보지 않습니다.
 ### 6. 데이터를 지우는 방법
 
 - **일부만:** 확장 안에서 채널, 폴더, 저장된 목록을 지웁니다.
-- **모두:** 브라우저에서 MultiStream을 삭제합니다. 확장을 삭제하면 크롬이 [저장된 데이터를 지웁니다 (영어 문서)](https://developer.chrome.com/docs/extensions/reference/api/storage). 네트워크 규칙도 더는 적용되지 않고 함께 지워집니다. 네트워크 규칙이 지워진다는 내용은 크롬 문서에 없어, 크롬의 공개 소스 코드에서 확인했습니다.
+- **모두:** 브라우저에서 MultiStream을 삭제합니다. 확장을 삭제하면 크롬이 [저장된 데이터를 지웁니다 (영어 문서)](https://developer.chrome.com/docs/extensions/reference/api/storage).
 - MultiStream을 삭제해도 방송 서비스에서 로그아웃되거나 그 서비스가 가진 정보가 지워지지는 않습니다.
 
 ### 7. 제한된 사용 (Limited Use)
