@@ -11,7 +11,7 @@
 
 | 모듈 | 실행 환경 | 맡은 일 |
 |---|---|---|
-| [Background](Background.md) | 서비스 워커 | 로그인 쿠키 싣기 · 끼워 넣기 제한 해제 규칙, 팔로잉·생방송 조회 대리, SOOP · 트위치 전용 스크립트 등록 |
+| [Background](Background.md) | 서비스 워커 | 끼워 넣기 제한 해제 규칙, 팔로잉·생방송 조회 대리, SOOP · 트위치 전용 스크립트 등록 |
 | [Popup](Popup.md) | 확장 팝업 페이지 | 시청 목록·즐겨찾기·저장된 목록·설정 관리, 대시보드 열기 |
 | [Dashboard](Dashboard.md) | 확장 페이지 탭 | 방송 칸 조립, 배치, 채팅창, 자동 동기화 |
 | [ContentScript](ContentScript.md) | 방송 페이지 안 (콘텐츠 스크립트) | 딜레이 측정, 넓은 화면 전환, 채팅 접기, 광고 건너뛰기, SOOP 채팅 열기, SOOP · 트위치 따라잡기, 트위치 팔로잉 화면 읽기 |
@@ -49,7 +49,7 @@ graph LR
   ContentScript -->|트위치 팔로잉| Popup
 
   Background --> Platforms
-  Background -->|쿠키 조회 · 네트워크 규칙| BrowserNet
+  Background -->|네트워크 규칙| BrowserNet
   Background -.->|스크립트 등록| SoopMain[SOOP · 트위치 전용 스크립트]
 ```
 
@@ -70,7 +70,7 @@ graph LR
 | Dashboard ↔ 브라우저 저장소 | 읽기·쓰기 + 변경 감지 | 시청 목록·배치·채팅창 숨김 여부 읽기, 칸을 닫을 때 시청 목록·배치 쓰기, 채팅창을 숨기거나 다시 볼 때 숨김 여부 쓰기, 설정 변경 감지 |
 | 방송 화면 → Dashboard | 창 사이 메시지 | 방송 페이지 열림 · 딜레이 · 넓은 화면 전환 결과 · 광고 상태 · 정지 상태(SOOP) · 살아 있음(트위치) |
 | Dashboard → SOOP · 트위치 방송 화면 | 창 사이 메시지 | 채팅창 자리에 채팅 열기(SOOP), 따라잡기 |
-| Background ↔ 브라우저 | 쿠키 조회 · 선언적 네트워크 규칙 | 로그인 쿠키 싣기, 끼워 넣기 제한 걷어 내기 |
+| Background → 브라우저 | 선언적 네트워크 규칙 | 끼워 넣기 제한 걷어 내기 |
 | Background → 브라우저 | 스크립트 등록 | SOOP · 트위치 전용 스크립트를 페이지와 같은 실행 영역에 등록 |
 
 ### 4. 실행 환경 안의 파일 규칙
@@ -93,7 +93,7 @@ graph LR
 ```
 source/
 ├── manifest.json          권한 선언, content_scripts 등록
-├── background.js          [Background] 쿠키 주입 규칙, 끼워 넣기 제한 해제 규칙, 팔로잉·생방송 API fetch 대리
+├── background.js          [Background] 끼워 넣기 제한 해제 규칙, 팔로잉·생방송 API fetch 대리
 ├── content.js             [ContentScript · 격리 월드] 음소거로 시작(SOOP은 소리 버튼), 열림 알림, 딜레이 측정, 와이드 모드, 채팅 접기, 광고 건너뛰기, SOOP 채팅 열기 · 따라잡기
 ├── content-soop-main.js   [ContentScript · MAIN 월드] SOOP 로컬 앱 연결 요청 차단
 ├── content-twitch-main.js [ContentScript · MAIN 월드] 트위치 딜레이 읽기, 따라잡기
