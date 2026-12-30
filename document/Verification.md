@@ -35,7 +35,7 @@
 | [치지직](Requirements/External-Interfaces/Chzzk.md) · [SOOP](Requirements/External-Interfaces/Soop.md) · [트위치](Requirements/External-Interfaces/Twitch.md) | 문서에 적힌 값이 지금도 맞는가. 기능이 멈췄을 때 여기부터 대조한다 |
 | [데이터](Requirements/Data.md) | 같은 채널인지 정하는 표, 데이터끼리의 관계 표, 예전 값 변환. **저장하는 모양이 바뀌면** 공개된 버전에서 저장한 시청 목록 · 즐겨찾기 · 저장된 목록 · 배치를 이어받아 그대로 보이는지도 본다 |
 | [제약](Requirements/Constraints.md) | 받는 권한이 표와 같은가. **권한이 바뀌면 배포 전에 반드시 드러낸다** |
-| [품질 속성](Requirements/Quality-Attributes.md) | 끊기지 않음 · 보안 · 데이터 보호 · 호환 — 각 표 |
+| [품질 속성](Requirements/Quality-Attributes.md) | 끊기지 않음 · 보안 · 데이터 보호 · 호환 — 각 표. 보안은 세 플랫폼에 로그인한 채로, 확장이 걸어 둔 네트워크 규칙에 쿠키 값이 하나도 없는지 본다 |
 
 ### 기본 확인
 
