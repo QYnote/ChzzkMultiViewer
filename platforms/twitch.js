@@ -1,22 +1,19 @@
-// 트위치는 공식 재생기와 공식 채팅 화면을 띄운다. 팔로잉 · 생방송 여부 · 프로필 사진은 로그인하면 공식 조회로
-// 알아내고, 로그인하지 않았으면 생방송 여부만 방송 미리보기 그림으로 짐작한다.
+// 팔로잉 · 생방송 여부 · 프로필 사진은 트위치 웹사이트가 스스로 쓰는 조회 주소에 묻는다.
+// ⚠️ 트위치가 문서로 안내하지 않는 주소다. 셋이 한꺼번에 멈추면 여기부터 확인한다.
+const QUERY_URL = 'https://gql.twitch.tv/gql';
 
-import { twitchGet, getTwitchUserId, TwitchLoggedOutError } from './twitch-auth.js';
-
-export const TWITCH_PLAYER_ORIGIN = 'https://player.twitch.tv';
+// 트위치 웹사이트의 공개된 번호. 트위치 페이지를 여는 누구에게나 같고, 비밀 값이 아니다.
+const WEB_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
 
 export const TwitchAdapter = {
   id: 'twitch',
 
-  // parent에는 화면을 넣은 쪽의 주소를 적어야 한다. 빠지면 재생기도 채팅도 열리지 않는다.
   buildStreamUrl(channelId) {
-    const params = new URLSearchParams({
-      channel: channelId, parent: chrome.runtime.id, muted: 'true', autoplay: 'true'
-    });
-    return `${TWITCH_PLAYER_ORIGIN}/?${params}`;
+    return `https://www.twitch.tv/${channelId}?mv_ext=1`;
   },
 
-  // darkpopout은 채팅을 어두운 화면으로 띄운다
+  // 채팅만은 트위치가 다른 사이트에 넣으라고 내놓은 화면을 쓴다. parent에는 화면을 넣은 쪽의 주소를
+  // 적어야 하고, 빠지면 열리지 않는다. darkpopout은 채팅을 어두운 화면으로 띄운다.
   buildChatSource(channelId) {
     return {
       url: `https://www.twitch.tv/embed/${channelId}/chat?parent=${chrome.runtime.id}&darkpopout`,
@@ -24,53 +21,63 @@ export const TwitchAdapter = {
     };
   },
 
-  // data는 [{ channelId, name, isLive }]다
+  // 한 번에 100개씩 주므로 끝까지 이어서 받는다. data는 [{ channelId, name, isLive }]다
   async fetchFollowingList() {
-    try {
-      const query = [['user_id', await getTwitchUserId()]];
-      const [channels, streams] = await Promise.all([
-        getAllPages('channels/followed', query),
-        getAllPages('streams/followed', query)
-      ]);
-      const liveIds = new Set(streams.map(s => s.user_id));
-      const data = channels.map(c => ({
-        channelId: c.broadcaster_login, name: c.broadcaster_name, isLive: liveIds.has(c.broadcaster_id)
-      }));
-      return { success: true, data };
-    } catch (error) {
-      if (error instanceof TwitchLoggedOutError) return { success: false, loggedOut: true };
-      throw error;
-    }
+    const cookie = await chrome.cookies.get({ url: 'https://www.twitch.tv/', name: 'auth-token' });
+    if (!cookie) return { success: false };
+
+    const channels = [];
+    let after = null;
+    do {
+      const { response, data } = await askTwitch(`query($after: Cursor) {
+        currentUser { follows(first: 100, after: $after) {
+          pageInfo { hasNextPage }
+          edges { cursor node { login displayName stream { type } } }
+        } }
+      }`, { after }, cookie.value);
+      if (!response.ok) return { success: false, httpStatus: response.status };
+
+      const follows = data?.currentUser?.follows;
+      if (!follows) return { success: false };
+      channels.push(...follows.edges.map(edge => edge.node).filter(Boolean));
+      after = follows.pageInfo.hasNextPage ? follows.edges.at(-1)?.cursor : null;
+    } while (after);
+
+    return {
+      success: true,
+      data: channels.map(c => ({ channelId: c.login, name: c.displayName, isLive: isLive(c) }))
+    };
   },
 
   async fetchLiveStatus(channelId) {
-    if (await getTwitchUserId()) return lookUpChannel(channelId);
-    return { openLive: await guessLiveByPreview(channelId), channelImageUrl: null };
+    const channel = await lookUpChannel(channelId);
+    // 없는 채널도 방송 중이 아닌 것으로 본다
+    return { openLive: isLive(channel), channelImageUrl: channel?.profileImageURL ?? null };
   }
 };
 
-// ── 목록 끝까지 받기 ── 한 번에 최대 100개씩 준다
-async function getAllPages(path, query) {
-  const items = [];
-  let cursor;
-  do {
-    const page = await twitchGet(path, [...query, ['first', 100], ...(cursor ? [['after', cursor]] : [])]);
-    items.push(...page.data);
-    cursor = page.pagination?.cursor;
-  } while (cursor);
-  return items;
+function isLive(channel) {
+  return channel?.stream?.type === 'live';
+}
+
+// ── 조회 보내기 ── token은 로그인 정보가 필요한 조회에만 준다
+async function askTwitch(query, variables, token) {
+  const headers = { 'Client-Id': WEB_CLIENT_ID, 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `OAuth ${token}`;
+  const response = await fetch(QUERY_URL, {
+    method: 'POST', credentials: 'omit', headers, body: JSON.stringify({ query, variables })
+  });
+  let data = null;
+  try { data = (await response.json()).data; } catch (e) {}
+  return { response, data };
 }
 
 // ── 채널 상태 모아서 조회 ──
-// 팝업은 채널마다 따로 물어 온다. 트위치는 1분에 받는 횟수를 제한하므로 잠깐 모아 100개씩 한 번에 묻는다.
-const UNKNOWN = { openLive: null, channelImageUrl: null };
+// 화면은 채널마다 따로 물어 온다. 잠깐 모아 한 번에 묻는다.
 const LOOKUP_MAX = 100;
 let lookup = null;
 
 function lookUpChannel(channelId) {
-  // 형식에 어긋난 값이 하나라도 섞이면 함께 물은 채널까지 모두 거절된다
-  if (!/^[a-z0-9_]{1,25}$/.test(channelId)) return UNKNOWN;
-
   if (!lookup) {
     const batch = lookup = { ids: new Set() };
     batch.result = new Promise(resolve => setTimeout(resolve, 50)).then(() => {
@@ -81,27 +88,16 @@ function lookUpChannel(channelId) {
   const { ids, result } = lookup;
   ids.add(channelId);
   if (ids.size === LOOKUP_MAX) lookup = null;   // 가득 찼다. 다음 채널부터는 새로 모은다
-  return result.then(found => found.get(channelId) ?? UNKNOWN);
+  return result.then(found => found.get(channelId));
 }
 
 // 없는 채널은 결과에 들어 있지 않다
-async function fetchChannels(ids) {
-  const [users, streams] = await Promise.all([
-    twitchGet('users', ids.map(id => ['login', id])),
-    twitchGet('streams', ids.map(id => ['user_login', id]))
-  ]);
-  const live = new Set(streams.data.map(s => s.user_login));
-  return new Map(users.data.map(u => [u.login, { openLive: live.has(u.login), channelImageUrl: u.profile_image_url }]));
-}
-
-// ── 미리보기 그림으로 짐작하기 ──
-// 방송 중이면 그림이 오고, 아니면 "그림 없음" 주소로 넘긴다. 넘기는 곳은 따라가지 않는다.
-async function guessLiveByPreview(channelId) {
-  const response = await fetch(`https://static-cdn.jtvnw.net/previews-ttv/live_user_${channelId}-80x45.jpg`, {
-    method: 'HEAD', redirect: 'manual', cache: 'no-store'
-  });
-  if (response.type === 'opaqueredirect') return false;
-  return response.ok ? true : null;
+async function fetchChannels(logins) {
+  const { response, data } = await askTwitch(`query($logins: [String!]!) {
+    users(logins: $logins) { login profileImageURL(width: 300) stream { type } }
+  }`, { logins });
+  if (!Array.isArray(data?.users)) throw new Error(`트위치 조회 실패: HTTP ${response.status}`);
+  return new Map(data.users.filter(Boolean).map(user => [user.login, user]));
 }
 
 // ── 입력한 글에서 채널 ID 꺼내기 ──

@@ -49,7 +49,7 @@ sequenceDiagram
   P-->>U: 생방송 먼저 정렬해 표시
 ```
 
-- 버튼을 보여 줄지 정하는 **로그인 판단**은 플랫폼마다 다르다. 치지직은 팝업이 브라우저 쿠키를 직접 보고, SOOP은 Background에 확인을 맡긴다 — [치지직](../../Requirements/External-Interfaces/Chzzk.md) · [SOOP](../../Requirements/External-Interfaces/Soop.md)
+- 버튼을 보여 줄지 정하는 **로그인 판단**은 플랫폼마다 다르다. 치지직과 트위치는 팝업이 브라우저 쿠키를 직접 보고, SOOP은 Background에 확인을 맡긴다 — [치지직](../../Requirements/External-Interfaces/Chzzk.md) · [SOOP](../../Requirements/External-Interfaces/Soop.md) · [트위치](../../Requirements/External-Interfaces/Twitch.md)
 - 조회가 실패하면 실패 안내와 함께 그 플랫폼 홈으로 가는 링크를 보여 준다.
 
 ### 3. 대시보드 열기
@@ -114,7 +114,7 @@ sequenceDiagram
   D->>D: 자동 동기화 · 표시 방식 바로 적용
 ```
 
-- 팝업이 대시보드에 알리는 것이 아니다. 대시보드가 저장소의 설정 변경을 스스로 감시한다. 저장 항목 중 대시보드가 감시하는 것은 설정과 트위치 로그인 여부뿐이다.
+- 팝업이 대시보드에 알리는 것이 아니다. 대시보드가 저장소의 설정 변경을 스스로 감시한다. 저장 항목 중 대시보드가 감시하는 것은 설정뿐이다.
 
 ### 6. 방송 화면 소식과 자동 동기화
 
@@ -134,15 +134,18 @@ sequenceDiagram
       else SOOP
         D->>C: 따라잡기 지시
         C->>C: 받아 둔 영상 안에서 재생 위치를 앞으로 옮김
+      else 트위치
+        D->>C: 따라잡기 지시
+        C->>C: 잠깐 멈췄다가 재생
       end
     end
   end
   C->>D: 넓은 화면 전환 결과
   C->>D: 광고 시작·끝
   C->>D: 정지 상태 (SOOP만, 정지해 있는 동안 계속)
+  C->>D: 살아 있음 (트위치만, 영상이 막히거나 연결 오류가 난 때 말고 계속)
 ```
 
-- 딜레이 소식이 **10초 동안 없으면** 신호가 끊긴 것으로 보고 그 칸을 다시 읽는다. 딜레이는 재생이 시작된 뒤부터 오므로, 열린 뒤 10초 안에 재생이 시작되지 않는 칸도 여기에 걸린다. SOOP의 정지 상태 소식도 신호로 친다.
+- 딜레이 소식이 **10초 동안 없으면** 신호가 끊긴 것으로 보고 그 칸을 다시 읽는다. 딜레이는 재생이 시작된 뒤부터 오므로, 열린 뒤 10초 안에 재생이 시작되지 않는 칸도 여기에 걸린다. SOOP의 정지 상태 소식과 트위치의 살아 있음 소식도 신호로 친다.
 - 채팅창에서 고른 채널이 SOOP이면, 다시 읽은 칸의 첫 딜레이 소식을 받은 뒤 채팅도 새로 연다 — [Dashboard](Dashboard.md#61-soop-채팅-열기)
-- 이 그림은 치지직 · SOOP 칸의 흐름이다. 트위치 칸은 재생기와 직접 신호를 주고받는다 — [Dashboard](Dashboard.md#7-트위치-칸)
 - 판정 기준과 예외는 [Dashboard](Dashboard.md#2-자동-동기화) · [ContentScript](ContentScript.md) 참고.

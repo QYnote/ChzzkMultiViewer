@@ -1,8 +1,4 @@
 import { getPlatform } from './platforms/index.js';
-import {
-  getTwitchLoginState, startTwitchLogin, reopenTwitchLogin, cancelTwitchLogin, logoutTwitch,
-  checkTwitchLogin, waitForApproval
-} from './platforms/twitch-auth.js';
 
 // 서비스 워커 가동 시 SameSite 쿠키 제한을 무력화하는 브라우저 네트워크 규칙 강제 바인딩
 chrome.runtime.onInstalled.addListener(() => {
@@ -10,8 +6,7 @@ chrome.runtime.onInstalled.addListener(() => {
   allowChzzkFramingInDashboard();
   allowTwitchFramingInDashboard();
   injectSessionCookies();
-  registerSoopMainWorldScript();
-  scheduleTwitchLoginCheck();
+  registerMainWorldScripts();
 });
 
 chrome.runtime.onStartup.addListener(() => {
@@ -19,35 +14,7 @@ chrome.runtime.onStartup.addListener(() => {
   allowChzzkFramingInDashboard();
   allowTwitchFramingInDashboard();
   injectSessionCookies();
-  scheduleTwitchLoginCheck();
 });
-
-// ── 트위치 로그인 ──
-// 방송 페이지 안에서 도는 코드는 저장소를 쓰지 않는다. 로그인 정보가 새지 않도록 읽지 못하게 막아 둔다.
-chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
-
-// 허용을 기다리던 중에 배경 작업이 꺼졌다 깨어났으면 이어서 기다린다
-waitForApproval();
-
-// 트위치는 앱이 켜질 때와 그 뒤 1시간마다 로그인이 유효한지 확인하도록 요구한다
-const TWITCH_CHECK_ALARM = 'twitch-login-check';
-
-function scheduleTwitchLoginCheck() {
-  checkTwitchLogin();
-  chrome.alarms.create(TWITCH_CHECK_ALARM, { periodInMinutes: 60 });
-}
-
-chrome.alarms.onAlarm.addListener(({ name }) => {
-  if (name === TWITCH_CHECK_ALARM) checkTwitchLogin();
-});
-
-const TWITCH_LOGIN_ACTIONS = {
-  getTwitchLogin:    getTwitchLoginState,
-  startTwitchLogin,
-  reopenTwitchLogin,
-  cancelTwitchLogin,
-  logoutTwitch
-};
 
 // 사이트 접근 권한이 새로 생기면(팝업의 허용 버튼 등) 로그인 쿠키 규칙을 다시 만든다.
 // 권한이 없던 동안에는 쿠키를 읽지 못해 규칙을 만들지 못했으므로, 이대로면 브라우저를
@@ -63,20 +30,26 @@ chrome.cookies.onChanged.addListener(({ cookie }) => {
   }
 });
 
-// SOOP iframe 내 127.0.0.1 연결 차단 스크립트를 MAIN 월드에 등록
+// 방송 페이지의 코드와 같은 자리(MAIN 월드)에서 돌아야 하는 스크립트를 등록한다.
+//   SOOP: iframe 내 127.0.0.1 연결 차단 · 트위치: 재생기에서 딜레이 읽기와 따라잡기
 // manifest content_scripts의 world 속성은 실제 MAIN 월드 실행을 보장하지 않아 API 방식 사용
-function registerSoopMainWorldScript() {
+function registerMainWorldScripts() {
   if (!chrome.scripting) return;
-  chrome.scripting.unregisterContentScripts({ ids: ['soop-main-world'] })
-    .catch(() => {})
-    .then(() => chrome.scripting.registerContentScripts([{
-      id: 'soop-main-world',
-      matches: ['https://play.sooplive.com/*'],
-      js: ['content-soop-main.js'],
-      runAt: 'document_start',
-      world: 'MAIN',
-      allFrames: true
-    }]));
+  const scripts = [
+    { id: 'soop-main-world',   matches: ['https://play.sooplive.com/*'], js: ['content-soop-main.js'] },
+    { id: 'twitch-main-world', matches: ['https://www.twitch.tv/*'],     js: ['content-twitch-main.js'] }
+  ];
+  // 하나씩 따로 지운다. 한꺼번에 지우면 아직 없는 것이 섞였을 때 모두 지워지지 않아 다시 등록할 수 없다.
+  scripts.forEach(script => {
+    chrome.scripting.unregisterContentScripts({ ids: [script.id] })
+      .catch(() => {})
+      .then(() => chrome.scripting.registerContentScripts([{
+        ...script,
+        runAt: 'document_start',
+        world: 'MAIN',
+        allFrames: true
+      }]));
+  });
 }
 
 function setupNetworkCookieRules() {
@@ -115,29 +88,33 @@ function allowChzzkFramingInDashboard() {
   }).catch(e => console.error('치지직 끼워 넣기 규칙 등록 실패:', e));
 }
 
-// 트위치 재생기와 채팅은 "https 주소 안에서만 끼워 넣을 수 있다"는 규칙을 응답 헤더에 싣는다.
-// 확장 화면의 주소는 https가 아니라서 이대로면 막힌다. 헤더를 걷어 내지 않고, 끼워 넣을 수
-// 있는 곳을 우리 확장 하나로 바꾼다. 범위를 좁히는 조건은 치지직과 같은 까닭으로 빼지 않는다.
-// 권한은 www.twitch.tv 전체로 받을 수밖에 없지만, 규칙은 채팅 주소에만 건다.
+// 트위치도 다른 사이트가 화면을 끼워 넣지 못하게 막는다. 막는 방식이 화면마다 다르다.
+//   방송 화면: 트위치 안에서만 넣을 수 있다(X-Frame-Options). 다른 주소를 적을 수 없는 형식이라 걷어 낸다.
+//   채팅 화면: https 주소 안에서만 넣을 수 있다(frame-ancestors). 확장 화면의 주소는 https가 아니라서
+//             막히므로, 넣을 수 있는 곳을 우리 확장 하나로 바꾼다.
+// 범위를 좁히는 조건은 치지직과 같은 까닭으로 빼지 않는다.
 function allowTwitchFramingInDashboard() {
   if (!chrome.declarativeNetRequest) return;
   const targets = [
-    { id: 3002, requestDomains: ['player.twitch.tv'] },
-    { id: 3003, urlFilter: '||www.twitch.tv/embed/*/chat?' }
+    {
+      id: 3002, where: { requestDomains: ['www.twitch.tv'] },
+      header: { header: 'X-Frame-Options', operation: 'remove' }
+    },
+    {
+      id: 3003, where: { urlFilter: '||www.twitch.tv/embed/*/chat?' },
+      header: {
+        header: 'Content-Security-Policy',
+        operation: 'set',
+        value: `frame-ancestors chrome-extension://${chrome.runtime.id}`
+      }
+    }
   ];
   chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: targets.map(target => target.id),
-    addRules: targets.map(({ id, ...where }) => ({
+    addRules: targets.map(({ id, where, header }) => ({
       id,
       priority: 2,
-      action: {
-        type: 'modifyHeaders',
-        responseHeaders: [{
-          header: 'Content-Security-Policy',
-          operation: 'set',
-          value: `frame-ancestors chrome-extension://${chrome.runtime.id}`
-        }]
-      },
+      action: { type: 'modifyHeaders', responseHeaders: [header] },
       condition: {
         ...where,
         initiatorDomains: [chrome.runtime.id],
@@ -215,17 +192,6 @@ async function injectSessionCookies() {
 
 // 팝업창 신호 수신 컨트롤러
 chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
-  const twitchAction = TWITCH_LOGIN_ACTIONS[request.action];
-  if (twitchAction) {
-    twitchAction()
-      .then(result => sendResponse({ success: true, ...result }))
-      .catch(error => {
-        console.error('트위치 로그인 처리 실패:', error);
-        sendResponse({ success: false });
-      });
-    return true;
-  }
-
   if (request.action === 'checkSoopLogin') {
     fetch('https://myapi.sooplive.com/api/favorite', {
       credentials: 'include',

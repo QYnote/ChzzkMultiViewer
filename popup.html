@@ -522,29 +522,13 @@
               </div>
             </div>
 
-            <!-- 트위치 로그인과 팔로잉. 로그인 상태에 맞는 것 하나만 보인다 -->
+            <!-- 트위치 팔로잉 -->
             <div id="twitch-following-section" style="display:none;">
               <div class="divider" data-i18n="popup.orFollowing">또는 팔로잉 목록에서 추가</div>
-              <div data-twitch-state="unavailable" class="login-guide" style="display:none;">
-                <p data-i18n="popup.twitchUnavailable">이 설치본에서는 TWITCH 로그인을 쓸 수 없습니다.</p>
-              </div>
-              <div data-twitch-state="out" class="login-guide" style="display:none;">
+              <button id="btn-load-twitch-following" data-i18n="popup.loadTwitchFollowing" class="btn-secondary">내 TWITCH 팔로잉 목록 불러오기</button>
+              <div id="twitch-login-required-guide" class="login-guide" style="display:none;">
                 <p data-i18n="popup.twitchLoginNeeded">TWITCH 로그인이 필요합니다.</p>
-                <button id="btn-twitch-login" class="btn-secondary" data-i18n="popup.twitchLogin">TWITCH 로그인</button>
-              </div>
-              <div data-twitch-state="waiting" class="login-guide" style="display:none;">
-                <p id="twitch-waiting-text"></p>
-                <div style="display:flex; gap:6px;">
-                  <button id="btn-twitch-reopen" class="btn-secondary" data-i18n="popup.twitchReopen">화면 다시 열기</button>
-                  <button id="btn-twitch-cancel" class="btn-secondary" data-i18n="popup.cancel">취소</button>
-                </div>
-              </div>
-              <div data-twitch-state="in" style="display:none;">
-                <button id="btn-load-twitch-following" class="btn-secondary" data-i18n="popup.loadTwitchFollowing">내 TWITCH 팔로잉 목록 불러오기</button>
-                <div class="login-guide" style="padding:6px 0 0;">
-                  <span id="twitch-account-name"></span> ·
-                  <a id="link-twitch-logout" href="#" data-i18n="popup.twitchLogout">로그아웃</a>
-                </div>
+                <a id="link-go-twitch-login" href="#" data-i18n="popup.twitchLogin">TWITCH 로그인하기</a>
               </div>
               <div id="twitch-following-sync-container" style="display:none;">
                 <div class="following-list" id="twitch-following-api-list"></div>

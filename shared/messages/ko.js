@@ -50,14 +50,7 @@ export default {
   'popup.soopLogin': 'SOOP 로그인하기',
   'popup.loadTwitchFollowing': '내 TWITCH 팔로잉 목록 불러오기',
   'popup.twitchLoginNeeded': 'TWITCH 로그인이 필요합니다.',
-  'popup.twitchLogin': 'TWITCH 로그인',
-  'popup.twitchWaiting': 'TWITCH 화면에서 허용해 주세요. 확인 코드: {code}',
-  'popup.twitchReopen': '화면 다시 열기',
-  'popup.twitchAccount': '{name} 계정으로 로그인됨',
-  'popup.twitchLogout': '로그아웃',
-  'popup.twitchUnavailable': '이 설치본에서는 TWITCH 로그인을 쓸 수 없습니다.',
-  'popup.twitchLoginFailed': 'TWITCH 로그인을 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
-  'popup.twitchLoginExpired': 'TWITCH 로그인이 풀렸습니다. 다시 로그인해 주세요.',
+  'popup.twitchLogin': 'TWITCH 로그인하기',
   'popup.loadingChzzk': 'CHZZK 팔로잉 목록 조회 중...',
   'popup.loadingSoop': 'SOOP 팔로잉 목록 조회 중...',
   'popup.loadingTwitch': 'TWITCH 팔로잉 목록 조회 중...',
@@ -77,6 +70,7 @@ export default {
   'popup.listKeyFailed': '목록 키 탐색 실패. content 키: {keys}',
   'popup.sessionExpired': '자동로그인 세션이 만료되었거나 비로그인 상태입니다.',
   'popup.openChzzkHome': 'CHZZK 홈 열기',
+  'popup.openTwitchHome': 'TWITCH 홈 열기',
 
   // 팝업 · 즐겨찾기
   'popup.favEmpty': '보관함이 비어 있습니다.',
@@ -140,7 +134,7 @@ export default {
   'dash.emptyNotice': '팝업에서 스트리머를 추가하면\n여기에 화면이 구성됩니다.',
   'dash.syncBadge': '↺ 자동동기화 ({s}s 초과 시)',
   'dash.close': '닫기',
-  'dash.blockPolicy': 'CHZZK 정책이 변경되어 확장앱 업데이트가 필요합니다.\n개발자에게 문의해주세요.',
+  'dash.blockPolicy': '{platform} 정책이 변경되어 확장앱 업데이트가 필요합니다.\n개발자에게 문의해주세요.',
   'dash.blockPermission': '사이트 접근 권한이 꺼져 있습니다.\n팝업을 열어 허용해 주세요.',
 
   // 대시보드 · 칸
@@ -157,12 +151,9 @@ export default {
   'dash.closeEmpty': '빈 칸 닫기',
   'dash.initializing': '초기화 진행중입니다',
   'dash.manualWide': '수동 최대화 필요',
-  'dash.manualWideHint': '영상 위에서 T 키를 눌러 와이드 화면으로 전환 후 클릭하여 닫기',
+  'dash.manualWideHint': '영상 위에서 {key} 키를 눌러 와이드 화면으로 전환 후 클릭하여 닫기',
   'dash.refreshBtn': '↻ 새로고침',
   'dash.offline': '방송중이 아닙니다',
-  'dash.twitchTooSmall': '칸이 작아 재생할 수 없습니다.\n칸을 키워 주세요.',
-  'dash.twitchNotOpened': 'TWITCH 화면을 열지 못했습니다.\n새로고침해도 같으면 확장 업데이트가 필요할 수 있습니다.',
-  'dash.twitchNotFound': '채널을 찾을 수 없습니다.\n채널 ID를 확인해 주세요.',
 
   // 대시보드 · 채팅창
   'dash.chat': '채팅창',
