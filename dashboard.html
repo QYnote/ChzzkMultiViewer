@@ -158,6 +158,18 @@
       flex-direction: column;
       padding: 0 5px 5px;
       box-sizing: border-box;
+      container-type: size;
+    }
+
+    /* 프로필 사진 크기. 다른 칸처럼 칸 높이의 1/4 · 원본 크기 · 64px 중 가장 작은 값이고,
+       영상 자리에 150px(재생되는 가장 낮은 높이)이 남도록 더 줄인다. 100cqh는 칸 높이에서
+       아래 여백 5px을 뺀 값이고, 6px은 사진 위의 여백이다. */
+    .is-twitch > * {
+      --profile-size: max(24px, min((100cqh + 5px) / 4, var(--profile-natural, 64px), 64px, 100cqh - 156px));
+    }
+    .is-twitch > .cell-profile-img {
+      width: var(--profile-size);
+      height: var(--profile-size);
     }
 
     .cell-bar {
@@ -166,15 +178,20 @@
       align-items: center;
       gap: 5px;
       height: 30px;
+      box-sizing: border-box;
     }
 
-    .cell-bar-profile {
-      flex-shrink: 0;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      object-fit: cover;
+    /* 프로필 사진을 보여 주는 방식이면 사진이 재생기에 닿지 않게 줄을 사진 아래까지 높인다.
+       이름과 버튼은 맨 위 30px에 그대로 둔다. */
+    .stage[data-profile-display$="-profile"] .has-profile .cell-bar {
+      height: calc(var(--profile-size) + 6px);
+      padding-bottom: calc(var(--profile-size) - 24px);
     }
+    .stage[data-profile-display$="-profile"] .has-profile .cell-bar-name { visibility: hidden; }
+    .is-twitch:not(.has-profile) .cell-profile-img { display: none; }
+
+    .stage[data-profile-display^="hover-"] .cell-bar-name { opacity: 0; }
+    .stage[data-profile-display^="hover-"] .cell-box:hover .cell-bar-name { opacity: 1; }
 
     .cell-bar-name {
       flex: 1;
@@ -185,6 +202,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      transition: opacity 0.15s;
     }
 
     /* 딜레이를 아직 모르면 빈 배지를 보이지 않는다 */

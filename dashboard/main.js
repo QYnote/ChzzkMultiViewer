@@ -6,7 +6,7 @@
 import { findChannelBoxByWindow, forEachChannelBox } from './cell-boxes.js';
 import { createManualWideNotice } from './notices.js';
 import { applyAutoSync, applyProfileDisplay, handleLatencyReport, handleStoppedReport } from './control.js';
-import { loadDashboard, reloadIfChannelsChanged } from './player.js';
+import { loadDashboard, reloadIfChannelsChanged, updateTwitchProfiles } from './player.js';
 import { initLayoutResize } from './layout-view.js';
 import { initEmptyCells } from './empty-cell.js';
 import { initChatPanel, setStreamPlaying } from './chat-panel.js';
@@ -27,6 +27,10 @@ chrome.storage.onChanged.addListener((changes) => {
     applyAutoSync(settings);
     applyProfileDisplay(settings);
   }
+
+  // 토큰만 바뀐 것은 거른다. 로그인하거나 로그아웃했을 때만 프로필 사진이 달라진다
+  const login = changes.twitchLogin;
+  if (login && !login.oldValue !== !login.newValue) updateTwitchProfiles();
 });
 
 // ── 방송 화면이 보내오는 소식 ──

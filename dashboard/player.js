@@ -231,15 +231,34 @@ function fillTwitchBox(box, streamer, iframe, btnRemove) {
   box.append(bar, screen);
   initTwitchBox(box);
 
-  // 트위치에 로그인했을 때만 온다
-  fetchChannelImage(streamer.channelId, 'twitch', (imageUrl) => {
-    if (!imageUrl) return;
+  updateTwitchProfile(box);
+}
+
+// ── 트위치 칸의 프로필 사진 ──
+// 크기와 조작 줄 높이는 dashboard.html의 스타일이 정한다. 여기서 계산하면 칸이 줄어들 때 한 박자
+// 늦어, 그사이 영상 자리가 너무 작아져 멈춘다.
+// 사진 주소는 트위치에 로그인했을 때만 온다.
+function updateTwitchProfile(box) {
+  fetchChannelImage(box.dataset.channelId, 'twitch', (imageUrl) => {
+    const shown = box.querySelector('.cell-profile-img');
+    if (!imageUrl || shown) {
+      box.classList.toggle('has-profile', !!imageUrl);
+      return;
+    }
     const img = document.createElement('img');
-    img.className = 'cell-bar-profile';
-    img.alt = '';
-    img.addEventListener('error', () => img.remove());
+    img.className = 'cell-profile-img';
     img.src = imageUrl;
-    bar.prepend(img);
+    img.addEventListener('load', () => {
+      box.style.setProperty('--profile-natural', img.naturalHeight + 'px');
+      box.appendChild(img);
+      box.classList.add('has-profile');
+    });
+  });
+}
+
+export function updateTwitchProfiles() {
+  forEachChannelBox((box) => {
+    if (box.dataset.platform === 'twitch') updateTwitchProfile(box);
   });
 }
 
