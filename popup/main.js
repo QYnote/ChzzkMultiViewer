@@ -9,7 +9,9 @@ import { getViewListAndSettings, getFavoriteTree } from './storage.js';
 import { collectAllChannelKeys } from './favorite-model.js';
 import { renderWatchlist, initWatchlistEvents } from './watchlist.js';
 import { renderFavoriteTree, initFavoriteTree } from './favorite-tree.js';
-import { initFollowingEvents, initSoopFollowingEvents, applyFollowingSiteAccess } from './following.js';
+import {
+  initFollowingEvents, initSoopFollowingEvents, initTwitchFollowingEvents, applyFollowingSiteAccess
+} from './following.js';
 import { renderSettings, initSettingsEvents } from './settings.js';
 import { renderSavedLists, initSavedListEvents } from './saved-lists.js';
 import { findDashboardTab, notifyDashboard } from './dashboard-sync.js';
@@ -124,6 +126,7 @@ function initButtonEvents() {
   initFavoriteTree(deps);
   initFollowingEvents(deps);
   initSoopFollowingEvents(deps);
+  initTwitchFollowingEvents(deps);
   initSettingsEvents({ onLanguageChange: changeLanguage });
   initSavedListEvents(deps);
 

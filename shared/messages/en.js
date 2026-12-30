@@ -48,9 +48,13 @@ export default {
   'popup.loadSoopFollowing': 'Load My SOOP Following List',
   'popup.soopLoginNeeded': 'You need to log in to SOOP.',
   'popup.soopLogin': 'Log in to SOOP',
-  'popup.twitchNoFollowing': 'Loading your TWITCH following list is not supported yet. Please add channels manually above.',
+  'popup.loadTwitchFollowing': 'Load my TWITCH following list',
+  'popup.twitchLoginNeeded': 'TWITCH login is required.',
+  'popup.twitchLogin': 'Log in to TWITCH',
   'popup.loadingChzzk': 'Loading CHZZK following list...',
   'popup.loadingSoop': 'Loading SOOP following list...',
+  'popup.loadingTwitch': 'Reading your TWITCH following page... {count} (closing this window stops it)',
+  'popup.twitchFollowingFailed': 'Could not read your TWITCH following page.',
   'popup.noFollowing': 'You are not following any streamers.',
   'popup.followingSummary': 'Following {total} · LIVE {live}',
   'popup.favOn': '★ Favorite',
@@ -67,6 +71,7 @@ export default {
   'popup.listKeyFailed': 'Could not find the list. content keys: {keys}',
   'popup.sessionExpired': 'Your login session has expired or you are not logged in.',
   'popup.openChzzkHome': 'Open CHZZK Home',
+  'popup.openTwitchHome': 'Open TWITCH Home',
 
   // Popup · favorites
   'popup.favEmpty': 'No favorites yet.',
@@ -130,7 +135,7 @@ export default {
   'dash.emptyNotice': 'Add streamers in the popup\nand they will appear here.',
   'dash.syncBadge': '↺ Auto Sync (over {s}s)',
   'dash.close': 'Close',
-  'dash.blockPolicy': 'CHZZK has changed its policy, so the extension needs an update.\nPlease contact the developer.',
+  'dash.blockPolicy': '{platform} has changed its policy, so the extension needs an update.\nPlease contact the developer.',
   'dash.blockPermission': 'Site access is turned off.\nOpen the popup and allow it.',
 
   // Dashboard · cell
@@ -147,12 +152,9 @@ export default {
   'dash.closeEmpty': 'Close empty cell',
   'dash.initializing': 'Initializing',
   'dash.manualWide': 'Switch to wide mode manually',
-  'dash.manualWideHint': 'Press T on the video to switch to wide mode, then click to close',
+  'dash.manualWideHint': 'Press {key} on the video to switch to wide mode, then click to close',
   'dash.refreshBtn': '↻ Reload',
   'dash.offline': 'Not live',
-  'dash.twitchTooSmall': 'This cell is too small to play.\nPlease make it larger.',
-  'dash.twitchNotOpened': 'Could not open the TWITCH player.\nIf reloading does not help, the extension may need an update.',
-  'dash.twitchNotFound': 'Channel not found.\nPlease check the channel ID.',
 
   // Dashboard · chat
   'dash.chat': 'Chat',

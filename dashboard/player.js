@@ -8,8 +8,7 @@ import {
 } from './cell-boxes.js';
 import { buildIframeSrc, createIframe } from './frame.js';
 import { createInitNotice, createOfflineNotice } from './notices.js';
-import { createCellOverlay, createTwitchBar } from './panel.js';
-import { initTwitchBox, reloadTwitchBox } from './twitch-player.js';
+import { createCellOverlay } from './panel.js';
 import { syncLayoutWithList, closeLayoutChannel, hasSameLayoutChannels } from './layout-tree.js';
 import {
   getLayoutTree, commitLayout, resetLayoutView, readLayoutTree, getStageRect
@@ -92,7 +91,6 @@ function updateOfflineNotice(box, channelId, iframe) {
 // ── 전체 채널의 방송 여부 재확인 (1분 주기) ──
 function refreshLiveStatusAll() {
   forEachChannelBox((box) => {
-    if (box.dataset.platform === 'twitch') return;   // 방송 꺼짐은 재생기가 스스로 보여 준다
     updateOfflineNotice(box, box.dataset.channelId, box._iframe);
   });
 }
@@ -176,6 +174,8 @@ function createChannelBox(streamer) {
   iframe.className = 'cell-frame';
   box._iframe = iframe;
   box._lastLatencyTime = Date.now();   // 자동 동기화가 첫 신호를 기다리는 기준 시각
+  box.appendChild(iframe);
+  box.appendChild(createCellOverlay(streamer, iframe, box));
 
   // 닫기 버튼은 조작 줄의 가장 오른쪽에 붙인다
   const btnRemove = document.createElement('button');
@@ -186,14 +186,6 @@ function createChannelBox(streamer) {
     e.stopPropagation();
     removeChannelFromDashboard(channelKey(streamer));
   });
-
-  if (platform === 'twitch') {
-    fillTwitchBox(box, streamer, iframe, btnRemove);
-    return box;
-  }
-
-  box.appendChild(iframe);
-  box.appendChild(createCellOverlay(streamer, iframe, box));
   box.querySelector('.cell-toolbar').appendChild(btnRemove);
 
   const nameTag = document.createElement('div');
@@ -210,26 +202,6 @@ function createChannelBox(streamer) {
   });
 
   return box;
-}
-
-// ── 트위치 칸 채우기 ──
-// 방송 화면 위에 겹치는 것이 없어야 재생되므로, 조작 줄 · 방송 화면을 위아래로 나란히 둔다.
-// 안내는 재생할 수 없을 때만 방송 화면 자리에 띄운다.
-function fillTwitchBox(box, streamer, iframe, btnRemove) {
-  box.classList.add('is-twitch');
-
-  const bar = createTwitchBar(streamer, () => reloadTwitchBox(box));
-  bar.appendChild(btnRemove);
-
-  const screen = document.createElement('div');
-  screen.className = 'cell-bar-screen';
-  const notice = document.createElement('div');
-  notice.className = 'cell-bar-notice';
-  notice.hidden = true;
-  screen.append(iframe, notice);
-
-  box.append(bar, screen);
-  initTwitchBox(box);
 }
 
 // ── 채널 하나 닫기 ──

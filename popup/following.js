@@ -1,11 +1,12 @@
 // ── 팔로잉 화면 ──
-// 치지직·SOOP 팔로잉 목록을 불러와 보여 주고, 즐겨찾기·시청 목록에 더한다.
+// 치지직·SOOP·트위치 팔로잉 목록을 불러와 보여 주고, 즐겨찾기·시청 목록에 더한다.
 
 import { getFavoriteTree, addToFavoriteRoot, getCurrentViewList, addToCurrentView } from './storage.js';
 import { collectAllChannelKeys } from './favorite-model.js';
 import { setMiniButtonStyle } from './ui.js';
 import { t, setText } from '../shared/i18n.js';
 import { channelKey } from '../shared/channel.js';
+import { TWITCH_FOLLOWING_PAGE_URL } from '../platforms/twitch.js';
 
 const btnLoadFollowing           = document.getElementById('btn-load-following');
 const loginRequiredGuide         = document.getElementById('login-required-guide');
@@ -17,6 +18,11 @@ const soopLoginRequiredGuide     = document.getElementById('soop-login-required-
 const linkGoSoopLogin            = document.getElementById('link-go-soop-login');
 const soopFollowingSyncContainer = document.getElementById('soop-following-sync-container');
 const soopFollowingApiListDiv    = document.getElementById('soop-following-api-list');
+const btnLoadTwitchFollowing       = document.getElementById('btn-load-twitch-following');
+const twitchLoginRequiredGuide     = document.getElementById('twitch-login-required-guide');
+const linkGoTwitchLogin            = document.getElementById('link-go-twitch-login');
+const twitchFollowingSyncContainer = document.getElementById('twitch-following-sync-container');
+const twitchFollowingApiListDiv    = document.getElementById('twitch-following-api-list');
 
 // 시작 부분이 넘겨주는 전체 다시 그리기
 let refreshAll = () => {};
@@ -52,38 +58,45 @@ function checkSoopLoginStatus() {
   });
 }
 
-// ── SOOP 팔로잉 목록 렌더링 ──
-function renderSoopFollowingList(streamerList) {
-  soopFollowingApiListDiv.innerHTML = '';
+// ── 트위치 로그인 상태 확인 및 UI 표시 ──
+function checkTwitchLoginStatus() {
+  chrome.cookies.get({ url: 'https://www.twitch.tv/', name: 'auth-token' }).then((authToken) => {
+    const isLoggedIn = !!authToken;
+    if (btnLoadTwitchFollowing) btnLoadTwitchFollowing.style.display = isLoggedIn ? '' : 'none';
+    if (twitchLoginRequiredGuide) twitchLoginRequiredGuide.style.display = isLoggedIn ? 'none' : 'block';
+  });
+}
+
+// ── SOOP · 트위치 팔로잉 목록 렌더링 ── streamerList는 [{ channelId, name, isLive }]다
+function renderStreamerList(container, platform, streamerList) {
+  container.innerHTML = '';
 
   if (streamerList.length === 0) {
-    showListMessage(soopFollowingApiListDiv, '#999', 'popup.noFollowing');
+    showListMessage(container, '#999', 'popup.noFollowing');
     return;
   }
 
   streamerList.sort((a, b) => {
-    if (a.is_live !== b.is_live) return b.is_live ? 1 : -1;
-    return (a.user_nick || '').localeCompare(b.user_nick || '', 'ko');
+    if (a.isLive !== b.isLive) return b.isLive ? 1 : -1;
+    return (a.name || '').localeCompare(b.name || '', 'ko');
   });
 
-  const liveCount = streamerList.filter(item => item.is_live).length;
+  const liveCount = streamerList.filter(item => item.isLive).length;
 
   const header = document.createElement('div');
   header.style.cssText = 'padding:0 2px 6px; font-size:11px; color:#999; border-bottom:1px solid #eee; margin-bottom:2px;';
   setText(header, 'popup.followingSummary', { total: streamerList.length, live: liveCount });
-  soopFollowingApiListDiv.appendChild(header);
+  container.appendChild(header);
 
   getCurrentViewList((currentList) => {
     getFavoriteTree((tree) => {
       const allFavKeys = collectAllChannelKeys(tree);
 
       streamerList.forEach(item => {
-        const channelId   = item.user_id;
-        const channelName = item.user_nick;
-        const isLive      = item.is_live === true;
+        const { channelId, name: channelName, isLive } = item;
         if (!channelId || !channelName) return;
 
-        const channel    = { channelId, name: channelName, platform: 'soop' };
+        const channel    = { channelId, name: channelName, platform };
         const key        = channelKey(channel);
         const inCurrent  = currentList.some(s => channelKey(s) === key);
         const inFavorite = allFavKeys.has(key);
@@ -146,7 +159,7 @@ function renderSoopFollowingList(streamerList) {
         rightGroup.appendChild(btnFav);
         rightGroup.appendChild(btnAdd);
         row.appendChild(rightGroup);
-        soopFollowingApiListDiv.appendChild(row);
+        container.appendChild(row);
       });
     });
   });
@@ -157,7 +170,7 @@ function renderSoopFollowingList(streamerList) {
 // 권한이 없으면 로그인 여부를 판단할 수 없다(쿠키도 조회도 막힌다). 그때 로그인 확인을 돌리면
 // "로그인이 필요합니다"가 잘못 뜨므로, 확인을 건너뛰고 버튼을 보이되 누를 수 없게 둔다.
 export function applyFollowingSiteAccess(granted) {
-  [btnLoadFollowing, btnLoadSoopFollowing].forEach(btn => {
+  [btnLoadFollowing, btnLoadSoopFollowing, btnLoadTwitchFollowing].forEach(btn => {
     if (!btn) return;
     btn.disabled = !granted;
     if (!granted) btn.style.display = '';
@@ -166,9 +179,11 @@ export function applyFollowingSiteAccess(granted) {
   if (granted) {
     checkLoginStatus();
     checkSoopLoginStatus();
+    checkTwitchLoginStatus();
   } else {
     if (loginRequiredGuide) loginRequiredGuide.style.display = 'none';
     if (soopLoginRequiredGuide) soopLoginRequiredGuide.style.display = 'none';
+    if (twitchLoginRequiredGuide) twitchLoginRequiredGuide.style.display = 'none';
   }
 }
 
@@ -202,9 +217,82 @@ export function initSoopFollowingEvents(deps) {
         showListMessage(soopFollowingApiListDiv, '#dc3545', 'popup.badResponse');
         return;
       }
-      renderSoopFollowingList(streamerList);
+      renderStreamerList(soopFollowingApiListDiv, 'soop', streamerList.map(item => ({
+        channelId: item.user_id, name: item.user_nick, isLive: item.is_live === true
+      })));
     });
   });
+}
+
+// ── 트위치 팔로잉 목록 불러오기 이벤트 ──
+export function initTwitchFollowingEvents(deps) {
+  refreshAll = deps.refreshAll;
+
+  if (linkGoTwitchLogin) {
+    linkGoTwitchLogin.addEventListener('click', (e) => {
+      e.preventDefault();
+      chrome.tabs.create({ url: 'https://www.twitch.tv' });
+      window.close();
+    });
+  }
+
+  if (!btnLoadTwitchFollowing) return;
+  btnLoadTwitchFollowing.addEventListener('click', async () => {
+    btnLoadTwitchFollowing.disabled = true;
+    twitchFollowingSyncContainer.style.display = 'block';
+    const showCount = count => showListMessage(twitchFollowingApiListDiv, '#666', 'popup.loadingTwitch', { count });
+
+    try {
+      showCount(0);
+      const channels = await readTwitchFollowing(showCount);
+      renderStreamerList(twitchFollowingApiListDiv, 'twitch', await Promise.all(channels.map(addLiveStatus)));
+    } catch (error) {
+      showErrorUI(error.message, twitchFollowingApiListDiv, 'https://www.twitch.tv', 'popup.openTwitchHome');
+    } finally {
+      btnLoadTwitchFollowing.disabled = false;
+    }
+  });
+}
+
+// ── 트위치 팔로잉 화면에서 채널 읽기 ──
+// 화면을 팝업 뒤에 보이지 않게 띄운다. 읽는 일은 그 화면 안의 content.js가 하고, 여기서는 소식을 받는다.
+// ⚠️ display:none이나 팝업 바깥 자리로 숨기지 않는다. 브라우저가 화면을 그리지 않아 채널이 더 나오지 않는다.
+function readTwitchFollowing(onCount) {
+  const SILENCE_LIMIT_MS = 15000;   // 로그인 화면으로 넘어가는 등 화면이 막히면 소식이 오지 않는다
+  return new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed; left:0; top:0; width:1600px; height:2400px; border:0; opacity:0; z-index:-1; pointer-events:none;';
+    frame.src = TWITCH_FOLLOWING_PAGE_URL;
+
+    let silenceTimer;
+    let shownCount = 0;
+    const finish = (settle, value) => {
+      clearTimeout(silenceTimer);
+      window.removeEventListener('message', onMessage);
+      frame.remove();
+      settle(value);
+    };
+    const waitForNext = () => {
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(() => finish(reject, new Error(t('popup.twitchFollowingFailed'))), SILENCE_LIMIT_MS);
+    };
+    const onMessage = ({ source, origin, data }) => {
+      if (source !== frame.contentWindow || origin !== 'https://www.twitch.tv' || data?.type !== 'mv-twitch-following') return;
+      if (data.failed) return finish(reject, new Error(t('popup.twitchFollowingFailed')));
+      if (data.done) return finish(resolve, data.channels);
+      waitForNext();
+      if (data.channels.length !== shownCount) onCount(shownCount = data.channels.length);
+    };
+
+    window.addEventListener('message', onMessage);
+    waitForNext();
+    document.body.appendChild(frame);
+  });
+}
+
+async function addLiveStatus(channel) {
+  const status = await chrome.runtime.sendMessage({ action: 'fetchChannelLiveStatus', platform: 'twitch', channelId: channel.channelId });
+  return { ...channel, isLive: status?.openLive === true };
 }
 
 // ── 치지직 팔로잉 목록 불러오기 이벤트 ──
@@ -272,8 +360,8 @@ export function initFollowingEvents(deps) {
 
 // ── 오류 UI ──
 // 자세한 내용(debugInfo)에는 서버가 돌려준 글이 섞이므로 HTML이 아니라 글자로만 넣는다
-function showErrorUI(debugInfo) {
-  followingApiListDiv.innerHTML = '';
+function showErrorUI(debugInfo, container = followingApiListDiv, homeUrl = 'https://chzzk.naver.com', homeKey = 'popup.openChzzkHome') {
+  container.innerHTML = '';
   const box = document.createElement('div');
   box.style.cssText = 'text-align:center; padding:16px; font-size:12px; color:#555;';
 
@@ -295,13 +383,13 @@ function showErrorUI(debugInfo) {
   }
 
   const link = document.createElement('a');
-  link.href = 'https://chzzk.naver.com';
+  link.href = homeUrl;
   link.target = '_blank';
   link.style.cssText = 'color:#3B9ED6; text-decoration:underline; font-weight:bold;';
-  setText(link, 'popup.openChzzkHome');
+  setText(link, homeKey);
   box.appendChild(link);
 
-  followingApiListDiv.appendChild(box);
+  container.appendChild(box);
 }
 
 // ── 팔로잉 목록 렌더링 ──

@@ -11,8 +11,6 @@ import { initLayoutResize } from './layout-view.js';
 import { initEmptyCells } from './empty-cell.js';
 import { initChatPanel, setStreamPlaying } from './chat-panel.js';
 import { markPageOpened } from './block-check.js';
-import { initTwitchPlayers, handleTwitchMessage } from './twitch-player.js';
-import { TWITCH_PLAYER_ORIGIN } from '../platforms/twitch.js';
 import { resolveLanguage, setLanguage, applyI18n } from '../shared/i18n.js';
 import { channelKey } from '../shared/channel.js';
 
@@ -32,11 +30,6 @@ chrome.storage.onChanged.addListener((changes) => {
 // ── 방송 화면이 보내오는 소식 ──
 window.addEventListener('message', (e) => {
   const data = e.data;
-  if (e.origin === TWITCH_PLAYER_ORIGIN) {
-    const twitchBox = findChannelBoxByWindow(e.source);
-    if (twitchBox) handleTwitchMessage(twitchBox, data);
-    return;
-  }
   if (!data?.type) return;
 
   const box = findChannelBoxByWindow(e.source);
@@ -51,7 +44,8 @@ window.addEventListener('message', (e) => {
   if (data.type === 'chzzk-mv-wide-done') {
     box.querySelector('.init-notice')?.remove();
     if (data.success === false) {
-      box.appendChild(createManualWideNotice(() => box.querySelector('.btn-cell-refresh')?.click()));
+      const shortcut = box.dataset.platform === 'twitch' ? 'Alt+T' : 'T';
+      box.appendChild(createManualWideNotice(shortcut, () => box.querySelector('.btn-cell-refresh')?.click()));
     }
     return;
   }
@@ -63,6 +57,13 @@ window.addEventListener('message', (e) => {
 
   if (data.type === 'chzzk-mv-stopped') {
     handleStoppedReport(box);
+    return;
+  }
+
+  // 트위치 칸이 살아 있다. 시청 확인 창이 떠 있으면 사용자가 눌러야 하므로 가리지 않는다
+  if (data.type === 'chzzk-mv-alive') {
+    handleStoppedReport(box);
+    if (data.needsConfirm) box.querySelector('.init-notice')?.remove();
     return;
   }
 
@@ -82,7 +83,6 @@ chrome.runtime.onMessage.addListener((message) => {
 document.addEventListener('DOMContentLoaded', () => {
   initEmptyCells();
   initChatPanel();
-  initTwitchPlayers();
   loadDashboard();
   initLayoutResize();
 });

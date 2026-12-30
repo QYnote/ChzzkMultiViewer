@@ -48,9 +48,13 @@ export default {
   'popup.loadSoopFollowing': 'SOOP のフォローリストを読み込む',
   'popup.soopLoginNeeded': 'SOOP へのログインが必要です。',
   'popup.soopLogin': 'SOOP にログイン',
-  'popup.twitchNoFollowing': 'TWITCH のフォローリストはまだ読み込めません。上から直接追加してください。',
+  'popup.loadTwitchFollowing': 'TWITCH のフォローリストを読み込む',
+  'popup.twitchLoginNeeded': 'TWITCH へのログインが必要です。',
+  'popup.twitchLogin': 'TWITCH にログイン',
   'popup.loadingChzzk': 'CHZZK のフォローリストを読み込み中...',
   'popup.loadingSoop': 'SOOP のフォローリストを読み込み中...',
+  'popup.loadingTwitch': 'TWITCH のフォロー画面を読み込み中... {count}件（この画面を閉じると止まります）',
+  'popup.twitchFollowingFailed': 'TWITCH のフォロー画面を読み込めませんでした。',
   'popup.noFollowing': 'フォロー中の配信者がいません。',
   'popup.followingSummary': 'フォロー {total}人 · LIVE {live}人',
   'popup.favOn': '★ お気に入り',
@@ -67,6 +71,7 @@ export default {
   'popup.listKeyFailed': 'リストが見つかりません。content のキー: {keys}',
   'popup.sessionExpired': 'ログインセッションの期限が切れているか、ログインしていません。',
   'popup.openChzzkHome': 'CHZZK ホームを開く',
+  'popup.openTwitchHome': 'TWITCH ホームを開く',
 
   // ポップアップ · お気に入り
   'popup.favEmpty': 'お気に入りはまだありません。',
@@ -130,7 +135,7 @@ export default {
   'dash.emptyNotice': 'ポップアップで配信者を追加すると\nここに画面が表示されます。',
   'dash.syncBadge': '↺ 自動同期（{s}秒超過時）',
   'dash.close': '閉じる',
-  'dash.blockPolicy': 'CHZZK の仕様が変更されたため、拡張機能のアップデートが必要です。\n開発者にお問い合わせください。',
+  'dash.blockPolicy': '{platform} の仕様が変更されたため、拡張機能のアップデートが必要です。\n開発者にお問い合わせください。',
   'dash.blockPermission': 'サイトへのアクセスがオフになっています。\nポップアップを開いて許可してください。',
 
   // ダッシュボード · 枠
@@ -147,12 +152,9 @@ export default {
   'dash.closeEmpty': '空き枠を閉じる',
   'dash.initializing': '初期化中です',
   'dash.manualWide': '手動でワイド表示にしてください',
-  'dash.manualWideHint': '映像の上で T キーを押してワイド表示に切り替え、クリックして閉じてください',
+  'dash.manualWideHint': '映像の上で {key} キーを押してワイド表示に切り替え、クリックして閉じてください',
   'dash.refreshBtn': '↻ 再読み込み',
   'dash.offline': '配信していません',
-  'dash.twitchTooSmall': '枠が小さいため再生できません。\n枠を大きくしてください。',
-  'dash.twitchNotOpened': 'TWITCH の画面を開けませんでした。\n再読み込みしても変わらない場合は、拡張機能のアップデートが必要かもしれません。',
-  'dash.twitchNotFound': 'チャンネルが見つかりません。\nチャンネルIDを確認してください。',
 
   // ダッシュボード · チャット
   'dash.chat': 'チャット',

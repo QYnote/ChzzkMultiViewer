@@ -17,7 +17,6 @@
         "https://*.sooplive.com/*",
         "https://*.sooplive.co.kr/*",
         "https://myapi.sooplive.com/*",
-        "https://player.twitch.tv/*",
         "https://www.twitch.tv/*"
     ],
     "background": {
@@ -45,6 +44,12 @@
         },
         {
             "matches": ["https://play.sooplive.com/*"],
+            "js": ["content.js"],
+            "run_at": "document_end",
+            "all_frames": true
+        },
+        {
+            "matches": ["https://www.twitch.tv/*"],
             "js": ["content.js"],
             "run_at": "document_end",
             "all_frames": true

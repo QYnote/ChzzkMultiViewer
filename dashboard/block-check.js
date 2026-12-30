@@ -1,6 +1,6 @@
-// ── 막힌 치지직 칸 알아채기 ──
+// ── 막힌 칸 알아채기 ──
 //
-// 치지직이 막는 방식을 바꾸거나 사이트 접근 권한이 꺼져 있으면, 칸에 브라우저가 대신 띄운
+// 치지직이나 트위치가 막는 방식을 바꾸거나 사이트 접근 권한이 꺼져 있으면, 칸에 브라우저가 대신 띄운
 // "차단되었습니다" 화면이 들어간다. 대시보드는 다른 사이트인 칸 안을 들여다볼 수 없고,
 // 그 화면에서는 방송 화면 안의 스크립트도 돌지 않는다. 그래서 방송 페이지가 열리자마자
 // 보내는 알림을 기다리고, 정해진 시간 안에 오지 않으면 막힌 것으로 본다.
@@ -24,7 +24,7 @@ let noticeShown = false;
 
 // ── 칸 하나 지켜보기 ── 칸을 새로 만들 때 부른다
 export function watchPageOpen(box) {
-  if (box.dataset.platform !== 'chzzk') return;
+  if (box.dataset.platform === 'soop') return;
   box._pageOpened = false;
   box._blocked = false;
   setTimeout(() => judgeBlocked(box), PAGE_OPEN_WAIT_MS);
@@ -47,26 +47,14 @@ function judgeBlocked(box) {
   noticeShown = true;
 
   // 막힌 원인을 가른다. 권한은 이때 한 번만 확인한다.
-  checkSiteAccess((granted) => showBlockNotice(granted ? 'policy' : 'permission'));
-}
-
-// 트위치 칸이 권한이 없어 열리지 않았을 때. 안내 창은 플랫폼과 상관없이 한 번만 띄운다
-export function showPermissionNotice() {
-  if (noticeShown) return;
-  noticeShown = true;
-  showBlockNotice('permission');
-}
-
-// 안내 창이 떠 있는 동안은 칸들이 가려진다
-export function isBlockNoticeOpen() {
-  return !!noticeEl && noticeEl.classList.contains('show');
+  checkSiteAccess((granted) => showBlockNotice(granted ? 'policy' : 'permission', box.dataset.platform));
 }
 
 // ── 가운데 안내 창 ──
-function showBlockNotice(reason) {
+function showBlockNotice(reason, platform) {
   if (!noticeEl) return;
   if (reason === 'policy') {
-    setText(messageEl, 'dash.blockPolicy');
+    setText(messageEl, 'dash.blockPolicy', { platform: platform.toUpperCase() });
     linkEl.style.display = '';
   } else {
     setText(messageEl, 'dash.blockPermission');

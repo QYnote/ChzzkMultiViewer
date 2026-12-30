@@ -24,7 +24,6 @@ export function applyAutoSync(settings) {
 
     noSignalTimer = setInterval(() => {
       forEachChannelBox(box => {
-        if (box.dataset.platform === 'twitch') return;   // 트위치 칸은 twitch-player.js가 돌본다
         const iframe = box._iframe;
         // 막힌 칸은 다시 읽어도 풀리지 않으므로 뺀다
         if (!iframe || !iframe.getAttribute('src') || box._isOffline || box._blocked || !box._lastLatencyTime) return;
@@ -44,14 +43,9 @@ export function applyAutoSync(settings) {
   }
 }
 
-// ── 허용 지연 시간 ── 자동 동기화를 껐으면 null
-export function getAutoSyncLimit() {
-  return autoSyncSettings.isAutoSync && autoSyncSettings.limitSeconds > 0 ? autoSyncSettings.limitSeconds : null;
-}
-
 // ── 딜레이 소식 처리 ──
 // 칸에 딜레이를 보여 주고, 허용 지연 시간을 넘으면 그 칸만 다시 읽는다.
-// SOOP은 다시 읽으면 광고가 또 나오므로, 방송 화면에 재생 위치를 앞으로 옮기라고 시킨다.
+// SOOP과 트위치는 다시 읽으면 광고가 또 나올 수 있어, 방송 화면에 따라잡으라고 시킨다.
 export function handleLatencyReport(box, sec) {
   const label = box.querySelector('.cell-latency-label');
   if (label) setText(label, 'dash.latency', { s: sec.toFixed(1) });
@@ -62,7 +56,7 @@ export function handleLatencyReport(box, sec) {
       && sec >= autoSyncSettings.limitSeconds
       && box._iframe?.getAttribute('src')
       && (!box._lastSyncTime || now - box._lastSyncTime > SYNC_COOLDOWN)) {
-    if (box.dataset.platform === 'soop') {
+    if (box.dataset.platform !== 'chzzk') {
       box._iframe.contentWindow.postMessage({ type: 'chzzk-mv-catch-up' }, new URL(box._iframe.src).origin);
     } else {
       box._iframe.src = buildIframeSrc(box._iframe);
@@ -71,7 +65,7 @@ export function handleLatencyReport(box, sec) {
   }
 }
 
-// ── 정지 상태 소식 처리 (SOOP) ──
+// ── 딜레이 없이 온 소식 처리 (SOOP · 트위치) ──
 // 정지한 칸은 영상 신호가 없는 것이 정상이므로, 무신호로 다시 읽지 않게 기준 시각을 당긴다.
 export function handleStoppedReport(box) {
   box._lastLatencyTime = Date.now();
