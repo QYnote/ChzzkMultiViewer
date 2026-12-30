@@ -13,6 +13,13 @@ export function showToast(message, type) {
   toastTimer = setTimeout(() => { toast.className = ''; }, 2500);
 }
 
+// ── 플랫폼 아이콘 ── 플랫폼 값이 없으면 치지직이다
+export function platformIconSrc(platform) {
+  if (platform === 'soop')   return 'resources/official/soop_icon_16.jpg';
+  if (platform === 'twitch') return 'resources/official/twitch_icon.svg';
+  return 'resources/official/chzzk_icon_16.jpg';
+}
+
 // ── 공통 버튼 스타일 ──
 export function setMiniButtonStyle(btn, bgColor) {
   btn.style.backgroundColor = bgColor;

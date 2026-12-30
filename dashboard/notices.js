@@ -15,15 +15,17 @@ export function createInitNotice() {
 }
 
 // ── 수동 최대화 필요 안내 ──
-export function createManualWideNotice(onRefresh) {
+// shortcut은 방송 페이지가 넓은 화면에 쓰는 단축키
+export function createManualWideNotice(shortcut, onRefresh) {
   const notice = document.createElement('div');
   notice.className = 'manual-wide-notice';
   notice.innerHTML = `
     <span class="manual-wide-label" data-i18n="dash.manualWide"></span>
-    <span class="manual-wide-hint" data-i18n="dash.manualWideHint"></span>
+    <span class="manual-wide-hint"></span>
     <button class="btn-manual-refresh" data-i18n="dash.refreshBtn"></button>
   `;
   applyI18n(notice);
+  setText(notice.querySelector('.manual-wide-hint'), 'dash.manualWideHint', { key: shortcut });
   notice.querySelector('.btn-manual-refresh').addEventListener('click', (e) => {
     e.stopPropagation();
     onRefresh();

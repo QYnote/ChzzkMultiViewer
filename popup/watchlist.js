@@ -2,10 +2,13 @@
 // 왼쪽 시청 목록과 채널 추가 화면의 직접 추가를 다룬다.
 
 import { addToFavoriteRoot, addToCurrentView, removeFromCurrentView } from './storage.js';
-import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
+import { showToast, setMiniButtonStyle, createLiveBadge, platformIconSrc } from './ui.js';
 import { t, setText, setTitle, setPlaceholder } from '../shared/i18n.js';
+import { channelPlatform, channelKey } from '../shared/channel.js';
+import { parseTwitchChannelId } from '../platforms/twitch.js';
 
 const currentViewListDiv = document.getElementById('current-view-list');
+const soopNoticeEl       = document.getElementById('soop-notice');
 const bufferNoticeEl     = document.getElementById('buffer-notice');
 const inputChannelId     = document.getElementById('input-channel-id');
 const inputStreamerName  = document.getElementById('input-streamer-name');
@@ -23,10 +26,20 @@ let refreshAll = () => {};
 // 이 수부터 안내를 보여준다.
 const BUFFER_WARN_COUNT = 6;
 
-export function renderWatchlist(list, favoriteList) {
+// SOOP은 동시에 4개까지만 틀어 준다. SOOP 채널이 이 수에 이르면 안내를 보여준다.
+// 담는 것은 막지 않는다. 방송이 꺼진 채널도 센다.
+const SOOP_PLAY_LIMIT = 4;
+
+// favoriteKeys — 즐겨찾기에 든 채널의 열쇠 모음(Set)
+export function renderWatchlist(list, favoriteKeys) {
   const container = currentViewListDiv;
   if (!container) return;
   container.innerHTML = '';
+
+  if (soopNoticeEl) {
+    const soopCount = list.filter(s => s.platform === 'soop').length;
+    soopNoticeEl.style.display = soopCount >= SOOP_PLAY_LIMIT ? 'block' : 'none';
+  }
 
   if (bufferNoticeEl) {
     bufferNoticeEl.style.display = list.length >= BUFFER_WARN_COUNT ? 'block' : 'none';
@@ -41,12 +54,12 @@ export function renderWatchlist(list, favoriteList) {
   }
 
   list.forEach((streamer, index) => {
-    container.appendChild(buildStreamerItem(streamer, index, list, favoriteList));
+    container.appendChild(buildStreamerItem(streamer, index, list, favoriteKeys));
   });
 }
 
 // ── 시청 목록 항목 DOM 생성 ──
-function buildStreamerItem(streamer, index, list, favoriteList) {
+function buildStreamerItem(streamer, index, list, favoriteKeys) {
   const itemDiv = document.createElement('div');
   itemDiv.style.display = 'flex';
   itemDiv.style.justifyContent = 'space-between';
@@ -60,9 +73,7 @@ function buildStreamerItem(streamer, index, list, favoriteList) {
 
   const iconEl = document.createElement('img');
   iconEl.className = 'platform-icon';
-  iconEl.src = (streamer.platform === 'soop')
-    ? 'resources/soop_icon_16.jpg'
-    : 'resources/chzzk_icon_16.jpg';
+  iconEl.src = platformIconSrc(streamer.platform);
   iconEl.alt = '';
   textSpan.appendChild(iconEl);
 
@@ -81,7 +92,7 @@ function buildStreamerItem(streamer, index, list, favoriteList) {
 
   // ★ 즐겨찾기 — 등록만 되고 해제는 되지 않는다.
   // 이미 등록된 항목은 노란 별로 표시만 하고 잠근다. 해제는 즐겨찾기 목록에서 한다.
-  const inFav = (favoriteList || []).some(s => s.channelId === streamer.channelId);
+  const inFav = favoriteKeys.has(channelKey(streamer));
   const btnFav = document.createElement('button');
   btnFav.textContent = inFav ? '★' : '☆';
   setTitle(btnFav, inFav ? 'popup.favInTitle' : 'popup.favAddTitle');
@@ -92,7 +103,7 @@ function buildStreamerItem(streamer, index, list, favoriteList) {
   if (!inFav) {
     btnFav.addEventListener('click', (e) => {
       e.stopPropagation();
-      const item = { channelId: streamer.channelId, name: streamer.name, platform: streamer.platform || 'chzzk' };
+      const item = { channelId: streamer.channelId, name: streamer.name, platform: channelPlatform(streamer) };
       addToFavoriteRoot(item, (added) => {
         if (!added) return;
         showToast(t('popup.favAdded', { name: streamer.name }), 'success');
@@ -121,22 +132,25 @@ export function initWatchlistEvents(deps) {
   // 플랫폼 선택 시 채널 ID 라벨/플레이스홀더 변경 + 팔로잉 섹션 토글
   document.querySelectorAll('input[name="platform-select"]').forEach(radio => {
     radio.addEventListener('change', () => {
-      const chzzkSection = document.getElementById('chzzk-following-section');
-      const soopSection  = document.getElementById('soop-following-section');
-      const isSoop = radio.value === 'soop';
+      const platform = radio.value;
 
       if (inputChannelId && labelChannelId) {
-        if (isSoop) {
+        if (platform === 'soop') {
           setText(labelChannelId, 'popup.labelSoopId');
           setPlaceholder(inputChannelId, 'popup.phSoopId');
+        } else if (platform === 'twitch') {
+          setText(labelChannelId, 'popup.labelTwitchId');
+          setPlaceholder(inputChannelId, 'popup.phTwitchId');
         } else {
           setText(labelChannelId, 'popup.labelChzzkId');
           setPlaceholder(inputChannelId, 'popup.phChzzkId');
         }
       }
 
-      if (chzzkSection) chzzkSection.style.display = isSoop ? 'none' : '';
-      if (soopSection)  soopSection.style.display  = isSoop ? '' : 'none';
+      ['chzzk', 'soop', 'twitch'].forEach(id => {
+        const section = document.getElementById(`${id}-following-section`);
+        if (section) section.style.display = id === platform ? '' : 'none';
+      });
     });
   });
 
@@ -151,7 +165,7 @@ export function initWatchlistEvents(deps) {
   }
 
   btnAddManual.addEventListener('click', () => {
-    const channelId = inputChannelId.value.trim();
+    let channelId = inputChannelId.value.trim();
     const name = inputStreamerName.value.trim();
     const platform = document.querySelector('input[name="platform-select"]:checked')?.value || 'chzzk';
 
@@ -170,10 +184,15 @@ export function initWatchlistEvents(deps) {
         showToast(t('popup.soopIdChars'), 'error');
         return;
       }
+    } else if (platform === 'twitch') {
+      channelId = parseTwitchChannelId(channelId);
+      if (!channelId) {
+        showToast(t('popup.twitchIdChars'), 'error');
+        return;
+      }
     }
 
-    const isSame = s => s.channelId === channelId && s.platform === platform;
-    addToCurrentView({ channelId, name, platform }, isSame, (added) => {
+    addToCurrentView({ channelId, name, platform }, (added) => {
       if (!added) {
         showToast(t('popup.alreadyWatching'), 'error');
         return;

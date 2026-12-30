@@ -10,6 +10,7 @@ import { startCellDrag } from './layout-drag.js';
 import { buildIframeSrc } from './frame.js';
 import { createInitNotice } from './notices.js';
 import { setText, applyI18n } from '../shared/i18n.js';
+import { channelKey } from '../shared/channel.js';
 
 // 방송 페이지가 온전히 그려지는 최소 너비. 플랫폼마다 다르다.
 // 칸이 이보다 좁으면 이 너비로 그린 뒤 줄여서 끼운다.
@@ -54,7 +55,7 @@ export function createCellOverlay(streamer, iframe, box) {
   // 손잡이를 잡아야 끌기가 시작된다. 방송 화면 위에서 누른 마우스는 방송 페이지가
   // 먼저 가져가므로 칸 아무 데나 잡아 끄는 방식은 만들 수 없다.
   toolbar.querySelector('.btn-cell-grab').addEventListener('mousedown', (e) => {
-    startCellDrag(e, streamer.channelId);
+    startCellDrag(e, channelKey(streamer));
   });
 
   const menu = document.createElement('div');

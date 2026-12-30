@@ -107,7 +107,6 @@
       display: inline-block;
       width: 14px;
       height: 14px;
-      background: #ced4da;
       border-radius: 2px;
       flex-shrink: 0;
       object-fit: contain;
@@ -160,7 +159,7 @@
     }
     #btn-save-current-list:hover { background: #f4faff; border-color: var(--clr-base); }
 
-    /* 채널이 많을 때만 목록 위에 나타나는 안내 */
+    /* 해당할 때만 목록 아래에 나타나는 안내 (SOOP 동시 재생 · 버퍼링) */
     .buffer-notice {
       display: none;
       font-size: 10px;
@@ -170,7 +169,7 @@
       border: 1px solid #faebcc;
       border-radius: 4px;
       padding: 4px 6px;
-      margin: 0 0 4px;
+      margin: 4px 0 0;
     }
     .list-container {
       background: #fff;
@@ -378,8 +377,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 30px;
+      min-width: 30px;
       height: 30px;
+      padding: 0 6px;
+      box-sizing: border-box;
       border-radius: 6px;
       border: 1px solid var(--clr-border);
       background: #fff;
@@ -387,7 +388,8 @@
       transition: background 0.15s, border-color 0.15s;
     }
     .icon-link:hover { background: var(--clr-light); border-color: var(--clr-dark); }
-    .icon-link svg { fill: var(--clr-dark); display: block; }
+    /* 로고 파일이 없으면 이름이 글자로 보인다 */
+    .icon-link img { height: 16px; font-size: 11px; line-height: 16px; color: var(--clr-dark); }
 
     /* 토스트 */
     #toast {
@@ -447,10 +449,11 @@
             <button id="btn-save-current-list" data-i18n="popup.saveCurrent">＋ 현재 목록 저장</button>
           </div>
           <div id="saved-list-form"></div>
-          <p class="buffer-notice" id="buffer-notice" data-i18n="popup.bufferNotice">⚠️ 채널이 많아 네트워크 환경에 따라 버퍼링이 생길 수 있습니다.</p>
           <div class="list-container" id="current-view-list">
             <p style="color:#999; text-align:center; margin-top:70px; font-size:12px;" data-i18n="popup.watchEmpty">등록된 시청 스트리머가 없습니다.</p>
           </div>
+          <p class="buffer-notice" id="soop-notice" data-i18n="popup.soopNotice">⚠️ SOOP 자체 제한으로 SOOP 방송은 동시에 4개까지만 재생됩니다.</p>
+          <p class="buffer-notice" id="buffer-notice" data-i18n="popup.bufferNotice">⚠️ 채널이 많아 네트워크 환경에 따라 버퍼링이 생길 수 있습니다.</p>
         </div>
 
         <!-- 오른쪽: 세 화면을 갈아끼운다 -->
@@ -467,16 +470,20 @@
             <!-- 플랫폼 선택 -->
             <div class="platform-tab-menu">
               <button class="platform-tab-btn active" data-platform="chzzk">
-                <img class="platform-icon" src="resources/chzzk_icon_16.jpg" alt="">CHZZK
+                <img class="platform-icon" src="resources/official/chzzk_icon_16.jpg" alt="">CHZZK
               </button>
               <button class="platform-tab-btn" data-platform="soop">
-                <img class="platform-icon" src="resources/soop_icon_16.jpg" alt="">SOOP
+                <img class="platform-icon" src="resources/official/soop_icon_16.jpg" alt="">SOOP
+              </button>
+              <button class="platform-tab-btn" data-platform="twitch">
+                <img class="platform-icon" src="resources/official/twitch_icon.svg" alt="">TWITCH
               </button>
             </div>
 
             <!-- 숨김 라디오: 기존 watchlist.js 호환용 -->
             <input type="radio" name="platform-select" value="chzzk" checked style="display:none;">
             <input type="radio" name="platform-select" value="soop" style="display:none;">
+            <input type="radio" name="platform-select" value="twitch" style="display:none;">
 
             <!-- 직접 추가 폼 -->
             <div class="input-group">
@@ -512,6 +519,19 @@
               </div>
               <div id="soop-following-sync-container" style="display:none;">
                 <div class="following-list" id="soop-following-api-list"></div>
+              </div>
+            </div>
+
+            <!-- 트위치 팔로잉 -->
+            <div id="twitch-following-section" style="display:none;">
+              <div class="divider" data-i18n="popup.orFollowing">또는 팔로잉 목록에서 추가</div>
+              <button id="btn-load-twitch-following" data-i18n="popup.loadTwitchFollowing" class="btn-secondary">내 TWITCH 팔로잉 목록 불러오기</button>
+              <div id="twitch-login-required-guide" class="login-guide" style="display:none;">
+                <p data-i18n="popup.twitchLoginNeeded">TWITCH 로그인이 필요합니다.</p>
+                <a id="link-go-twitch-login" href="#" data-i18n="popup.twitchLogin">TWITCH 로그인하기</a>
+              </div>
+              <div id="twitch-following-sync-container" style="display:none;">
+                <div class="following-list" id="twitch-following-api-list"></div>
               </div>
             </div>
 
@@ -589,14 +609,10 @@
         <p id="version-display"></p>
         <div class="icon-links">
           <a class="icon-link" href="https://github.com/QYnote/ChzzkMultiViewer" target="_blank" title="GitHub">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
-              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12"/>
-            </svg>
+            <img src="resources/official/github_logo.svg" alt="GitHub">
           </a>
           <a class="icon-link" href="https://x.com/lmhc6" target="_blank" title="X (Twitter)">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.742l7.735-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-            </svg>
+            <img src="resources/official/x_logo.svg" alt="X">
           </a>
         </div>
       </div>

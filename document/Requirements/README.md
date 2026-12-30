@@ -21,6 +21,7 @@ graph LR
   A --> A3[시청 목록 다루기]
   A --> A4[대시보드에 반영]
   A --> A5[사이트 접근 권한 안내]
+  A --> A6[SOOP 동시 재생 안내]
 
   R --> B[채널 모아 두기]
   B --> B1[즐겨찾기 폴더]
@@ -46,7 +47,7 @@ graph LR
 | 문서 | 다루는 내용 |
 |---|---|
 | [기능](Functions/README.md) | 트리의 각 요소가 하는 일과 기대 동작 |
-| [외부 인터페이스](External-Interfaces/README.md) | 사용자 화면, 치지직·SOOP과의 접점 |
+| [외부 인터페이스](External-Interfaces/README.md) | 사용자 화면, 치지직·SOOP·트위치와의 접점 |
 | [데이터](Data.md) | 저장하는 데이터의 종류·모양·의미 |
 | [제약](Constraints.md) | 반드시 지켜야 하는 외부 조건 |
 | [품질 속성](Quality-Attributes.md) | 끊김·보안·호환성 등 동작 방식에 걸린 요구 |

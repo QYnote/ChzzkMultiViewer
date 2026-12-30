@@ -7,7 +7,7 @@ import {
 } from './list-store.js';
 import { buildShareText, parseShareText } from './list-format.js';
 import { getCurrentViewList } from './storage.js';
-import { showToast, setMiniButtonStyle } from './ui.js';
+import { showToast, setMiniButtonStyle, platformIconSrc } from './ui.js';
 import { t, setText, setTitle, setPlaceholder } from '../shared/i18n.js';
 
 const savedListContainer = document.getElementById('saved-list-container');
@@ -119,7 +119,7 @@ function createSavedListRow(list) {
       line.style.cssText = 'display:flex; align-items:center; gap:4px; font-size:10px; color:#555; padding:1px 0;';
       const icon = document.createElement('img');
       icon.className = 'platform-icon';
-      icon.src = (ch.platform === 'soop') ? 'resources/soop_icon_16.jpg' : 'resources/chzzk_icon_16.jpg';
+      icon.src = platformIconSrc(ch.platform);
       icon.alt = '';
       const label = document.createElement('span');
       label.style.cssText = 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';

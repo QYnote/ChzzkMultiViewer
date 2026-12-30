@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "MultiStream",
-    "version": "3.4.0",
+    "version": "4.0.0",
     "description":"방송 여러개 띄워서 보는 멀티뷰 크롬 확장프로그램",
     "permissions":[
         "storage",
@@ -16,7 +16,8 @@
         "https://*.naver.com/*",
         "https://*.sooplive.com/*",
         "https://*.sooplive.co.kr/*",
-        "https://myapi.sooplive.com/*"
+        "https://myapi.sooplive.com/*",
+        "https://www.twitch.tv/*"
     ],
     "background": {
         "service_worker": "background.js",
@@ -43,6 +44,12 @@
         },
         {
             "matches": ["https://play.sooplive.com/*"],
+            "js": ["content.js"],
+            "run_at": "document_end",
+            "all_frames": true
+        },
+        {
+            "matches": ["https://www.twitch.tv/*"],
             "js": ["content.js"],
             "run_at": "document_end",
             "all_frames": true

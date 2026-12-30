@@ -4,13 +4,15 @@ import { getPlatform } from './platforms/index.js';
 chrome.runtime.onInstalled.addListener(() => {
   setupNetworkCookieRules();
   allowChzzkFramingInDashboard();
+  allowTwitchFramingInDashboard();
   injectSessionCookies();
-  registerSoopMainWorldScript();
+  registerMainWorldScripts();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   setupNetworkCookieRules();
   allowChzzkFramingInDashboard();
+  allowTwitchFramingInDashboard();
   injectSessionCookies();
 });
 
@@ -28,20 +30,26 @@ chrome.cookies.onChanged.addListener(({ cookie }) => {
   }
 });
 
-// SOOP iframe 내 127.0.0.1 연결 차단 스크립트를 MAIN 월드에 등록
+// 방송 페이지의 코드와 같은 자리(MAIN 월드)에서 돌아야 하는 스크립트를 등록한다.
+//   SOOP: iframe 내 127.0.0.1 연결 차단 · 트위치: 재생기에서 딜레이 읽기와 따라잡기
 // manifest content_scripts의 world 속성은 실제 MAIN 월드 실행을 보장하지 않아 API 방식 사용
-function registerSoopMainWorldScript() {
+function registerMainWorldScripts() {
   if (!chrome.scripting) return;
-  chrome.scripting.unregisterContentScripts({ ids: ['soop-main-world'] })
-    .catch(() => {})
-    .then(() => chrome.scripting.registerContentScripts([{
-      id: 'soop-main-world',
-      matches: ['https://play.sooplive.com/*'],
-      js: ['content-soop-main.js'],
-      runAt: 'document_start',
-      world: 'MAIN',
-      allFrames: true
-    }]));
+  const scripts = [
+    { id: 'soop-main-world',   matches: ['https://play.sooplive.com/*'], js: ['content-soop-main.js'] },
+    { id: 'twitch-main-world', matches: ['https://www.twitch.tv/*'],     js: ['content-twitch-main.js'] }
+  ];
+  // 하나씩 따로 지운다. 한꺼번에 지우면 아직 없는 것이 섞였을 때 모두 지워지지 않아 다시 등록할 수 없다.
+  scripts.forEach(script => {
+    chrome.scripting.unregisterContentScripts({ ids: [script.id] })
+      .catch(() => {})
+      .then(() => chrome.scripting.registerContentScripts([{
+        ...script,
+        runAt: 'document_start',
+        world: 'MAIN',
+        allFrames: true
+      }]));
+  });
 }
 
 function setupNetworkCookieRules() {
@@ -78,6 +86,42 @@ function allowChzzkFramingInDashboard() {
       }
     }]
   }).catch(e => console.error('치지직 끼워 넣기 규칙 등록 실패:', e));
+}
+
+// 트위치도 다른 사이트가 화면을 끼워 넣지 못하게 막는다. 막는 방식이 화면마다 다르다.
+//   방송 화면: 트위치 안에서만 넣을 수 있다(X-Frame-Options). 다른 주소를 적을 수 없는 형식이라 걷어 낸다.
+//   채팅 화면: https 주소 안에서만 넣을 수 있다(frame-ancestors). 확장 화면의 주소는 https가 아니라서
+//             막히므로, 넣을 수 있는 곳을 우리 확장 하나로 바꾼다.
+// 범위를 좁히는 조건은 치지직과 같은 까닭으로 빼지 않는다.
+function allowTwitchFramingInDashboard() {
+  if (!chrome.declarativeNetRequest) return;
+  const targets = [
+    {
+      id: 3002, where: { requestDomains: ['www.twitch.tv'] },
+      header: { header: 'X-Frame-Options', operation: 'remove' }
+    },
+    {
+      id: 3003, where: { urlFilter: '||www.twitch.tv/embed/*/chat?' },
+      header: {
+        header: 'Content-Security-Policy',
+        operation: 'set',
+        value: `frame-ancestors chrome-extension://${chrome.runtime.id}`
+      }
+    }
+  ];
+  chrome.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: targets.map(target => target.id),
+    addRules: targets.map(({ id, where, header }) => ({
+      id,
+      priority: 2,
+      action: { type: 'modifyHeaders', responseHeaders: [header] },
+      condition: {
+        ...where,
+        initiatorDomains: [chrome.runtime.id],
+        resourceTypes: ['sub_frame']
+      }
+    }))
+  }).catch(e => console.error('트위치 끼워 넣기 규칙 등록 실패:', e));
 }
 
 // 브라우저의 로그인 쿠키를 읽어 iframe 및 API 요청에 직접 주입

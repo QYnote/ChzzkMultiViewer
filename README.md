@@ -3,9 +3,9 @@
 > **다루는 내용:** 설치·사용 방법과 설계 문서 진입점  
 > **갱신 트리거:** 설치/사용 절차가 바뀌거나 하위 설계 문서 구성이 바뀔 때
 
-치지직(Chzzk), SOOP 등 인터넷 방송 스트리머 여러 명을 동시에 한 화면에서 시청할 수 있는 Chrome MV3 확장 프로그램입니다.
+치지직(Chzzk), SOOP, 트위치(Twitch) 인터넷 방송 스트리머 여러 명을 동시에 한 화면에서 시청할 수 있는 Chrome MV3 확장 프로그램입니다.
 
-> ⚠️ 공식 개발자 API를 사용하지 않습니다. 브라우저에 저장된 로그인 세션 쿠키 방식만 사용합니다.
+> ⚠️ 치지직 · SOOP · 트위치 모두 공식 개발자 API 대신 브라우저에 저장된 로그인 세션 쿠키를 사용합니다.
 
 ---
 
@@ -25,8 +25,19 @@
 |---|---|
 | 이 프로그램이 무엇을 하는지 알고 싶다 | [개요](document/Overview.md) → [요구사항](document/Requirements/README.md)의 분해 트리 |
 | 기능을 더하거나 고친다 | 해당 [기능](document/Requirements/Functions/README.md) 문서의 기대 동작 → [구현](document/Implementation/README.md)의 대응 표 |
-| 치지직·SOOP 쪽이 바뀌어 무언가 멈췄다 | [치지직](document/Requirements/External-Interfaces/Chzzk.md) · [SOOP](document/Requirements/External-Interfaces/Soop.md) → [확인과 진단](document/Implementation/Build-Deploy.md#확인과-진단) |
+| 플랫폼 쪽이 바뀌어 무언가 멈췄다 | [치지직](document/Requirements/External-Interfaces/Chzzk.md) · [SOOP](document/Requirements/External-Interfaces/Soop.md) · [트위치](document/Requirements/External-Interfaces/Twitch.md) → [확인과 진단](document/Implementation/Build-Deploy.md#확인과-진단) |
 | 배포한다 | [검증](document/Verification.md) → [빌드·배포](document/Implementation/Build-Deploy.md) · [Git](document/Implementation/Git.md) |
+
+**알려진 위험**
+
+| 위험 | 대응 | 상태 |
+|---|---|---|
+| 트위치가 방송 페이지나 채팅을 끼워 넣지 못하게 더 막음 | 방송 화면은 가운데 안내 창을 띄운다. 채팅은 막힌 화면이 그대로 보인다. 다른 플랫폼은 그대로 쓴다 | 열림 |
+| 트위치가 방송 페이지의 화면이나 재생기를 바꿈 | 넓은 화면 전환 · 딜레이 표시 · 자동 동기화가 멈춘다. [트위치](document/Requirements/External-Interfaces/Twitch.md#2-화면의-동작)의 표와 대조한다 | 열림 |
+| 트위치가 문서에 없는 조회 주소를 바꾸거나 막음 | 트위치의 방송 중 표시 · 프로필 사진이 멈춘다. 방송과 채팅은 그대로 쓴다 | 열림 |
+| 트위치가 팔로잉 화면의 모양을 바꿈 | 트위치 팔로잉 불러오기가 멈춘다. 채널 ID나 주소를 직접 넣어 쓴다 | 열림 |
+| 트위치 광고 중에 자동 동기화가 잘못 움직임 | 확인하지 못한 채 v4.0.0을 배포한다. 배포 뒤 광고가 나오는 방송에서 신호를 확인하고, 잘못 움직이면 고친 버전을 낸다 | 열림 |
+| 새 권한 때문에 업데이트 뒤 확장이 꺼진 채 남음 | 트위치 기능을 모두 갖춘 뒤 한 번만 묻는다 | 열림 |
 
 [^1]: 국제 표준 ISO/IEC/IEEE 29148(요구사항 명세)을 따른다. 요구사항 영역에는 언어·도구 이름을 쓰지 않아, 다른 언어로 다시 만들어도 그대로 맞는다. 2026-10-07 이전에는 ISO/IEC/IEEE 42010의 관점(Viewpoint) 다섯 개로 나눴으나, 이 규모에서는 관점 구조가 "무엇을"과 "어떻게"를 섞어 놓아 같은 내용이 여러 곳에 흩어지고 서로 어긋났다. 규모가 커지면 관점 구조를 구현 영역 안에 다시 들일 수 있다.
 
@@ -44,6 +55,8 @@
 4. **압축해제된 확장 프로그램 로드** 클릭 → `source/` 폴더 선택
 5. 확장 아이콘이 toolbar에 나타나면 완료
 
+> 플랫폼 로고 파일은 이 레포지토리에 없습니다. 팝업의 플랫폼 아이콘 자리만 비어 보이고 기능은 그대로입니다 — [공식 파일](document/Implementation/Build-Deploy.md#공식-파일)
+
 > 팔로잉 목록 연동과 로그인 상태 시청은 **해당 플랫폼에 로그인된 상태**에서만 동작합니다.
 
 ---
@@ -60,7 +73,7 @@
 
 ## 업데이트 예정 기능
 
-- [ ] 트위치(Twitch) 플랫폼 채널 멀티뷰 지원 추가
+현재 추가 예정 기능 없음.
 
 **개발 제외 항목**
 
@@ -71,6 +84,6 @@
 
 ## 주의 및 면책
 
-1. 본 확장프로그램은 Naver 및 Soop의 정보수집 방해 또는 삭제 요청 시 삭제될 수 있습니다.
+1. 본 확장프로그램은 Naver, Soop 및 Twitch의 정보수집 방해 또는 삭제 요청 시 삭제될 수 있습니다.
 2. 본 프로그램 개발 목적은 단순히 '여러 동시화면 보기 위함'이며 그 외의 목적은 없습니다.
 3. 본 프로그램은 웹개발을 모르는 타언어 개발자가 Claude Code를 이용하여 개발하였습니다. 처음으로 AI만을 이용하여 개발을 시도해 본 프로젝트입니다.

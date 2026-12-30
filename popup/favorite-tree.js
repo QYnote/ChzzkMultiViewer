@@ -2,13 +2,14 @@
 // 폴더 트리를 그리고 드래그앤드롭으로 정리한다. 트리 계산은 즐겨찾기 트리 계산 파일이 한다.
 
 import {
-  generateFolderId, collectAllChannelIds, findFolderNode, findParentOfFolder,
+  generateFolderId, collectAllChannelKeys, findFolderNode, findParentOfFolder,
   removeItemFromTree, extractFolderFromTree, removeFolderFromTree
 } from './favorite-model.js';
 import { saveFavoriteTree, addToCurrentView } from './storage.js';
-import { showToast, setMiniButtonStyle, createLiveBadge } from './ui.js';
+import { showToast, setMiniButtonStyle, createLiveBadge, platformIconSrc } from './ui.js';
 import { renderWatchlist } from './watchlist.js';
 import { t, setText } from '../shared/i18n.js';
+import { channelPlatform, channelKey } from '../shared/channel.js';
 
 const favoriteMasterListDiv = document.getElementById('favorite-master-list');
 
@@ -21,7 +22,7 @@ export function initFavoriteTree(deps) {
 
 // ── 드래그 상태 ──
 let dragState = null;
-// { type: 'item', channelId, name, sourceFolderId }
+// { type: 'item', key, channel: { channelId, name, platform }, sourceFolderId }
 // { type: 'folder', folderId, sourceParentId }
 
 // ── 드롭 위치 판별 (마우스 Y 기준 상반=before / 하반=after) ──
@@ -73,6 +74,9 @@ function startFolderRename(nameEl, folder, tree) {
 
 // ── 항목 행 생성 ──
 function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
+  const channel = { channelId: item.channelId, name: item.name, platform: channelPlatform(item) };
+  const key = channelKey(item);
+
   const row = document.createElement('div');
   row.style.display = 'flex';
   row.style.alignItems = 'center';
@@ -83,8 +87,7 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
   row.draggable = true;
 
   row.addEventListener('dragstart', (e) => {
-    const inferredPlatform = item.platform || (/^[0-9a-f]{32}$/i.test(item.channelId) ? 'chzzk' : 'soop');
-    dragState = { type: 'item', channelId: item.channelId, name: item.name, platform: inferredPlatform, sourceFolderId: folderId };
+    dragState = { type: 'item', key, channel, sourceFolderId: folderId };
     setTimeout(() => { row.style.opacity = '0.4'; }, 0);
     e.dataTransfer.effectAllowed = 'move';
     e.stopPropagation();
@@ -99,7 +102,7 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
   row.addEventListener('dragover', (e) => {
     if (!dragState || dragState.type !== 'item') return;
     if (dragState.sourceFolderId !== folderId) return; // 다른 폴더면 폴더 헤더로 유도
-    if (dragState.channelId === item.channelId) return;
+    if (dragState.key === key) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setInsertLine(row, getDropPos(e, row));
@@ -110,14 +113,14 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
     const pos = getDropPos(e, row);
     clearInsertLine(row);
     if (!dragState || dragState.type !== 'item') return;
-    if (dragState.sourceFolderId !== folderId || dragState.channelId === item.channelId) return;
+    if (dragState.sourceFolderId !== folderId || dragState.key === key) return;
 
     const folder = findFolderNode(tree, folderId);
     if (!folder) return;
-    const fromIdx = folder.items.findIndex(i => i.channelId === dragState.channelId);
+    const fromIdx = folder.items.findIndex(i => channelKey(i) === dragState.key);
     if (fromIdx === -1) return;
     const [moved] = folder.items.splice(fromIdx, 1);
-    const toIdx = folder.items.findIndex(i => i.channelId === item.channelId);
+    const toIdx = folder.items.findIndex(i => channelKey(i) === key);
     folder.items.splice(pos === 'before' ? toIdx : toIdx + 1, 0, moved);
     dragState = null;
     saveAndRefreshFavorites(tree, currentList);
@@ -128,9 +131,7 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
 
   const iconEl = document.createElement('img');
   iconEl.className = 'platform-icon';
-  iconEl.src = (item.platform === 'soop')
-    ? 'resources/soop_icon_16.jpg'
-    : 'resources/chzzk_icon_16.jpg';
+  iconEl.src = platformIconSrc(channel.platform);
   iconEl.alt = '';
   left.appendChild(iconEl);
 
@@ -138,14 +139,13 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
   nameEl.style.cssText = 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
   nameEl.textContent = item.name;
 
-  const itemPlatform = item.platform || (/^[0-9a-f]{32}$/i.test(item.channelId) ? 'chzzk' : 'soop');
-  left.appendChild(createLiveBadge(item.channelId, itemPlatform));
+  left.appendChild(createLiveBadge(channel.channelId, channel.platform));
   left.appendChild(nameEl);
 
   const btnGroup = document.createElement('div');
   btnGroup.style.cssText = 'display:flex; gap:2px; flex-shrink:0;';
 
-  const inCurrent = (currentList || []).some(s => s.channelId === item.channelId);
+  const inCurrent = (currentList || []).some(s => channelKey(s) === key);
   const btnCopy = document.createElement('button');
   setText(btnCopy, inCurrent ? 'popup.added' : 'popup.watchAdd');
   setMiniButtonStyle(btnCopy, inCurrent ? '#bbb' : '#3B9ED6');
@@ -153,8 +153,7 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
   btnCopy.style.padding = '2px 6px';
   if (!inCurrent) {
     btnCopy.addEventListener('click', () => {
-      const channel = { channelId: item.channelId, name: item.name, platform: item.platform || 'chzzk' };
-      addToCurrentView(channel, s => s.channelId === item.channelId, (added) => {
+      addToCurrentView(channel, (added) => {
         if (!added) {
           showToast(t('popup.alreadyInWatch'), 'error');
           return;
@@ -170,7 +169,7 @@ function createFavoriteItemRow(item, folderId, depth, tree, currentList) {
   setMiniButtonStyle(btnDel, '#dc3545');
   btnDel.style.padding = '2px 6px';
   btnDel.addEventListener('click', () => {
-    removeItemFromTree(tree, item.channelId);
+    removeItemFromTree(tree, key);
     saveAndRefreshFavorites(tree, currentList);
   });
 
@@ -249,11 +248,11 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
 
       if (dragState.type === 'item' && dragState.sourceFolderId !== folder.id) {
         // 항목 이동
-        removeItemFromTree(tree, dragState.channelId);
+        removeItemFromTree(tree, dragState.key);
         const target = findFolderNode(tree, folder.id);
         if (!target) return;
         if (!target.items) target.items = [];
-        target.items.push({ channelId: dragState.channelId, name: dragState.name, platform: dragState.platform });
+        target.items.push(dragState.channel);
         dragState = null;
         saveAndRefreshFavorites(tree, currentList);
 
@@ -378,9 +377,9 @@ function renderFolderNode(container, folder, depth, tree, currentList, isRoot) {
       addRow.style.background = '';
       addRow.style.outline = '';
       if (!dragState || dragState.type !== 'item' || dragState.sourceFolderId === 'root') return;
-      removeItemFromTree(tree, dragState.channelId);
+      removeItemFromTree(tree, dragState.key);
       if (!tree.items) tree.items = [];
-      tree.items.push({ channelId: dragState.channelId, name: dragState.name, platform: dragState.platform });
+      tree.items.push(dragState.channel);
       dragState = null;
       saveAndRefreshFavorites(tree, currentList);
     });
@@ -416,7 +415,6 @@ export function renderFavoriteTree(tree, currentList) {
 function saveAndRefreshFavorites(tree, currentList) {
   saveFavoriteTree(tree, () => {
     renderFavoriteTree(tree, currentList);
-    const favIds = [...collectAllChannelIds(tree)].map(id => ({ channelId: id }));
-    renderWatchlist(currentList, favIds);
+    renderWatchlist(currentList, collectAllChannelKeys(tree));
   });
 }

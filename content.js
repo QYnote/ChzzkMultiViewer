@@ -3,6 +3,12 @@
 
   const params = new URLSearchParams(window.location.search);
 
+  // 트위치 팔로잉 화면은 방송 화면이 아니다. 채널만 읽고 아래 방송 처리는 하지 않는다.
+  if (params.has('mv_follow')) {
+    reportTwitchFollowing();
+    return;
+  }
+
   // 확장프로그램이 로드한 iframe에서만 동작
   if (!params.has('mv_ext')) return;
 
@@ -33,7 +39,7 @@
   const guardedVideos = new WeakSet();
 
   function handleVideo(v) {
-    if (guardedVideos.has(v)) return;
+    if (guardedVideos.has(v) || isTwitchConfirming()) return;
     guardedVideos.add(v);
 
     // 소리 크기는 건드리지 않는다. 크기를 덮어쓰면 방송 페이지가 그 값을 채널별 상태로
@@ -45,6 +51,7 @@
     // 치지직은 소리 버튼이 음소거 값을 바꾸므로 음소거 값을 직접 건다.
     // SOOP은 음소거 값을 직접 걸면 소리 버튼 모양이 따라오지 않아 사용자가 두 번 눌러야 풀린다.
     // 그래서 SOOP은 값을 건드리지 않고 SOOP 소리 버튼을 대신 눌러 SOOP이 스스로 끄게 한다.
+    // 트위치는 치지직처럼 소리 버튼이 음소거 값을 따라온다.
     if (!isSoop) v.muted = true;
 
     // 딜레이는 재생이 시작된 뒤부터 잰다. 막 열린 순간은 재생 위치가 0이라
@@ -53,7 +60,7 @@
       // 재생기가 준비되면서 자기가 기억한 소리 상태로 되돌릴 수 있어 재생 시작 때 한 번 더 건다
       if (isSoop) muteSoopByButton();
       else v.muted = true;
-      startLatencyReporting(v);
+      if (!isTwitch) startLatencyReporting(v);   // 트위치의 딜레이는 content-twitch-main.js가 잰다
       setTimeout(triggerWideMode, 2000);
     };
     if (!v.paused && v.currentTime > 0) {
@@ -64,18 +71,21 @@
   }
 
   // ── 플랫폼 감지 ──
-  const isSoop = window.location.hostname === 'play.sooplive.com';
+  const isSoop   = window.location.hostname === 'play.sooplive.com';
+  const isTwitch = window.location.hostname === 'www.twitch.tv';
 
-  // ── SOOP 채팅 열기 ──
-  // SOOP 채팅 페이지는 방송 페이지가 열어 줘야 돌아서, 대시보드가 시키면 여기서 연다.
+  // ── 대시보드의 지시 (SOOP) ──
   // 다른 사이트가 방송 화면을 끼워 넣고 흉내 낼 수 있으므로 이 확장의 대시보드가 보낸 것만 받는다.
   const dashboardOrigin = new URL(chrome.runtime.getURL('')).origin;
 
   window.addEventListener('message', (e) => {
     if (!isSoop || e.source !== window.parent || e.origin !== dashboardOrigin) return;
     if (e.data?.type === 'chzzk-mv-open-chat') openSoopChat(e.data.frameName);
+    if (e.data?.type === 'chzzk-mv-catch-up') catchUpSoop();
   });
 
+  // ── SOOP 채팅 열기 ──
+  // SOOP 채팅 페이지는 방송 페이지가 열어 줘야 돌아서, 대시보드가 시키면 여기서 연다.
   function openSoopChat(frameName) {
     const [, channelId, broadcastNo] = window.location.pathname.match(/^\/([^/]+)\/(\d+)/) || [];
     if (!broadcastNo) return;
@@ -88,6 +98,66 @@
       return;
     }
     window.open(`https://play.sooplive.com/${channelId}/${broadcastNo}?vtype=chat`, frameName);
+  }
+
+  // ── SOOP 따라잡기 ──
+  // SOOP은 다시 읽으면 광고가 또 나오므로, 페이지는 그대로 두고 재생 위치만 앞으로 옮긴다.
+  // ⚠️ 방송 끝(seekable)이 아니라 받아 둔 영상의 끝(buffered)을 기준으로 삼는다. 방송 끝은 아직
+  //    받지 않았거나 실제로는 없는 자리일 수 있어, 그쪽으로 옮기면 재생이 멈춘다.
+  const CATCH_UP_BEHIND   = 6;   // 받아 둔 끝에서 이만큼 앞(초). SOOP이 스스로 잡는 자리와 같다
+  const CATCH_UP_MIN_GAIN = 3;   // 이보다 적게 당겨지면 옮기지 않는다(초)
+
+  function catchUpSoop() {
+    const v = document.getElementById('livePlayer');
+    if (!v || v.paused || isAdPlaying() || v.buffered.length === 0) return;
+    const last   = v.buffered.length - 1;
+    const target = Math.max(v.buffered.end(last) - CATCH_UP_BEHIND, v.buffered.start(last));
+    if (target - v.currentTime >= CATCH_UP_MIN_GAIN) v.currentTime = target;
+  }
+
+  // ── SOOP 정지 상태 알리기 ──
+  // 정지하면 영상 신호가 끊긴다. 대시보드가 신호 없음으로 보고 다시 읽지 않도록 정지해 있는 동안 계속 알린다.
+  // 비밀번호를 기다리거나 동시 시청 제한으로 멈춘 칸도 재생 버튼이 같은 모양이다.
+  function reportSoopStopped() {
+    if (!isSoop || !document.querySelector('#play.play')) return;
+    window.parent.postMessage({ type: 'chzzk-mv-stopped' }, '*');
+  }
+
+  // ── 트위치 칸이 살아 있다고 알리기 ──
+  // 재생 중이라면서 영상이 나아가지 않거나 연결 오류로 멈췄을 때만 알리지 않는다. 그러면 대시보드가 신호 없음으로
+  // 보고 다시 읽는다. 연결 오류는 인터넷이 돌아와도 트위치가 스스로 잇지 못한다.
+  // 정지했거나 시청 확인을 기다리거나 영상을 아직 불러오는 칸은 다시 읽어도 달라지지 않는다.
+  let lastTwitchTime = -1;
+
+  function reportTwitchAlive() {
+    if (!isTwitch) return;
+    const v = document.querySelector('video');
+    const stalled = !!v && !v.paused && v.currentTime === lastTwitchTime;
+    lastTwitchTime = v ? v.currentTime : -1;
+    // 2000은 트위치가 정한 연결 오류 번호다. 구독자 전용 같은 다른 안내는 다시 읽어도 그대로라 가려낸다
+    const gate = document.querySelector('[data-a-target="player-overlay-content-gate"]');
+    const disconnected = !!gate && gate.textContent.includes('#2000');
+    if (stalled || disconnected) return;
+    window.parent.postMessage({ type: 'chzzk-mv-alive', needsConfirm: isTwitchConfirming() }, '*');
+  }
+
+  // ── 트위치 시청 확인 창 ──
+  // 확인 창 뒤에서도 영상은 소리 없이 돌지만 넓은 화면 버튼이 없고, 사용자가 확인하면 트위치가 소리를 켠다.
+  // 그래서 창이 떠 있는 동안은 영상에서 손을 떼고, 창이 사라지면 처음 나타난 영상처럼 다시 맡는다.
+  function isTwitchConfirming() {
+    return isTwitch && !!document.querySelector('[data-a-target="content-classification-gate-overlay"]');
+  }
+
+  function guardTwitchVideos() {
+    if (!isTwitch) return;
+    const videos = document.querySelectorAll('video');
+    if (!isTwitchConfirming()) {
+      videos.forEach(handleVideo);
+      return;
+    }
+    videos.forEach(v => guardedVideos.delete(v));
+    if (wideModeTimer) { clearInterval(wideModeTimer); wideModeTimer = null; }
+    wideModeTriggered = false;
   }
 
   // ── SOOP 소리 버튼으로 음소거 ──
@@ -109,6 +179,7 @@
 
   function isWideMode() {
     if (isSoop) return document.body.classList.contains('screen_mode');
+    if (isTwitch) return !!document.querySelector('.persistent-player--theatre');
     const layout = document.querySelector('#live_player_layout');
     return !!layout && layout.classList.contains('is_large');
   }
@@ -119,14 +190,17 @@
       if (btn) btn.click();
       return;
     }
-    const wideBtn = document.querySelector('[aria-label="넓은 화면"]');
+    // 트위치 버튼의 설명은 표시 언어를 따라가지만 단축키(alt+t)는 늘 들어 있다
+    const wideBtn = isTwitch
+      ? document.querySelector('.player-controls button[aria-label*="alt+t" i]')
+      : document.querySelector('[aria-label="넓은 화면"]');
     if (wideBtn) wideBtn.click();
   }
 
   let wideModeTimer = null;
 
   function triggerWideMode() {
-    if (wideModeTriggered) return;
+    if (wideModeTriggered || isTwitchConfirming()) return;
     wideModeTriggered = true;
 
     // 즉시 판단하지 않음 — 새로고침 직후 렌더링 지연 대응
@@ -135,6 +209,7 @@
       if (isWideMode()) {
         clearInterval(wideModeTimer);
         wideModeTimer = null;
+        collapseTwitchChat();
         window.parent.postMessage({ type: 'chzzk-mv-wide-done', success: true }, '*');
         return;
       }
@@ -162,11 +237,18 @@
   let chatCollapsed = false;
 
   function collapseChat() {
-    if (chatCollapsed) return;
+    if (isTwitch || chatCollapsed) return;
     const btn = document.querySelector('[aria-label="채팅 접기"]');
     if (!btn) return;
     chatCollapsed = true;
     btn.click();
+  }
+
+  // ── 트위치 채팅 접기 ──
+  // 넓은 화면으로 바꾼 뒤에도 채팅은 옆에 남아 있어 따로 접는다. 같은 버튼이 펼치기도 하므로 펼쳐져 있을 때만 누른다.
+  function collapseTwitchChat() {
+    if (!isTwitch || !document.querySelector('.right-column:not(.right-column--collapsed)')) return;
+    document.querySelector('[data-a-target="right-column__toggle-collapse-btn"]')?.click();
   }
 
   // ── SOOP 고화질 스트리머 연결 안내 팝업 자동 닫기 ──
@@ -192,10 +274,15 @@
   let lastAdState = null;
   let adSkipAttempted = false;
 
-  function reportAdState() {
-    const isAd = isSoop
-      ? !!document.getElementById('da_btn_skip')
+  // SOOP의 건너뛰기 버튼은 광고가 없어도 숨은 채 늘 있으므로, 광고 동안에만 있는 광고 영상을 본다
+  function isAdPlaying() {
+    return isSoop
+      ? !!document.getElementById('da_video')
       : !!document.querySelector('[data-role="skipInfo"]');
+  }
+
+  function reportAdState() {
+    const isAd = isAdPlaying();
     if (isAd !== lastAdState) {
       lastAdState = isAd;
       if (!isAd) adSkipAttempted = false;
@@ -204,14 +291,17 @@
   }
 
   function skipAdIfPossible() {
-    if (adSkipAttempted) return;
     if (isSoop) {
       const btn = document.querySelector('#da_btn_skip.skip_on');
-      if (btn && btn.style.display !== 'none') {
+      const pressable = !!btn && btn.style.display !== 'none';
+      // 광고가 연달아 나오면 광고 끝을 못 볼 수 있어, 버튼을 누를 수 없게 된 것으로도 다음 광고를 준비한다
+      if (!pressable) adSkipAttempted = false;
+      else if (!adSkipAttempted) {
         adSkipAttempted = true;
         btn.click();
       }
     } else {
+      if (adSkipAttempted) return;
       const btn = document.querySelector('[data-role="skipBtn"]:not(.hide)');
       if (btn) {
         adSkipAttempted = true;
@@ -243,6 +333,9 @@
     setInterval(() => {
       reportAdState();
       skipAdIfPossible();
+      reportSoopStopped();
+      reportTwitchAlive();
+      guardTwitchVideos();
     }, 500);
   }
 
@@ -250,5 +343,40 @@
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
+  }
+
+  // ── 트위치 팔로잉 화면에 나온 채널 읽기 ──
+  // 화면은 끝까지 내릴 때마다 채널을 조금씩 더 보여 준다. 더 나오지 않을 때까지 내리며 읽어 팝업에 알린다.
+  function reportTwitchFollowing() {
+    const popupOrigin = `chrome-extension://${chrome.runtime.id}`;
+    if (window.location.ancestorOrigins?.[0] !== popupOrigin) return;
+
+    const TICK_MS = 250;
+    const DONE_TICKS = 5000 / TICK_MS;       // 이만큼 새 채널이 없으면 다 읽은 것으로 본다
+    const GIVE_UP_TICKS = 25000 / TICK_MS;   // 이만큼 아무것도 나오지 않으면 읽지 못한 것으로 본다
+    const channels = new Map();
+    let quietTicks = 0;
+
+    const timer = setInterval(() => {
+      const before = channels.size;
+      const cards = document.querySelectorAll('.channel-follow-listing--card');
+      cards.forEach(card => {
+        const link = card.querySelector('.user-card a[href^="/"]');
+        const channelId = link?.getAttribute('href').split(/[/?]/)[1];
+        if (channelId) channels.set(channelId.toLowerCase(), link.getAttribute('aria-label') || channelId);
+      });
+      cards[cards.length - 1]?.scrollIntoView({ block: 'end' });
+
+      quietTicks = channels.size > before ? 0 : quietTicks + 1;
+      const isEmpty = !channels.size && !!document.querySelector('[data-test-selector="no-follow-users"]');
+      const failed = !channels.size && !isEmpty && quietTicks >= GIVE_UP_TICKS;
+      const done = isEmpty || failed || (channels.size > 0 && quietTicks >= DONE_TICKS);
+      if (done) clearInterval(timer);
+
+      window.parent.postMessage({
+        type: 'mv-twitch-following', done, failed,
+        channels: [...channels].map(([channelId, name]) => ({ channelId, name }))
+      }, popupOrigin);
+    }, TICK_MS);
   }
 })();

@@ -6,6 +6,8 @@
 // 완성하기 위해서다. 고유 ID만 담으면 불러올 때마다 이름을 조회해야 하고,
 // 조회가 실패하면 이름 없는 항목이 생긴다.
 
+import { channelPlatform } from '../shared/channel.js';
+
 export function getSavedLists(callback) {
   chrome.storage.local.get(['savedViewLists'], (result) => {
     callback(Array.isArray(result.savedViewLists) ? result.savedViewLists : []);
@@ -20,7 +22,7 @@ function toStoredChannel(streamer) {
   return {
     channelId: streamer.channelId,
     name: streamer.name,
-    platform: streamer.platform || 'chzzk'
+    platform: channelPlatform(streamer)
   };
 }
 

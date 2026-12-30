@@ -1,4 +1,4 @@
-// ── 한국어 문구 ── 다른 언어 파일과 열쇠가 같아야 한다. 플랫폼 이름은 CHZZK · SOOP로 쓴다.
+// ── 한국어 문구 ── 다른 언어 파일과 열쇠가 같아야 한다. 플랫폼 이름은 CHZZK · SOOP · TWITCH로 쓴다.
 export default {
   // 팝업 · 머리
   'popup.siteAccessOff': '⚠ 사이트 접근 권한이 꺼져 있습니다',
@@ -10,6 +10,7 @@ export default {
   'popup.openDashboard': '🖥️ 멀티뷰 대시보드 열기',
   'popup.watchTitle': '멀티뷰 표시 목록',
   'popup.saveCurrent': '＋ 현재 목록 저장',
+  'popup.soopNotice': '⚠️ SOOP 자체 제한으로 SOOP 방송은 동시에 4개까지만 재생됩니다.',
   'popup.bufferNotice': '⚠️ 채널이 많아 네트워크 환경에 따라 버퍼링이 생길 수 있습니다.',
   'popup.watchEmpty': '등록된 시청 스트리머가 없습니다.',
   'popup.kindAdd': '채널 추가',
@@ -21,6 +22,8 @@ export default {
   'popup.phChzzkId': '예: 2b3c4d... 주소창에서 복사',
   'popup.labelSoopId': 'SOOP 채널 ID',
   'popup.phSoopId': '예: madaomm (방송 URL에서 복사)',
+  'popup.labelTwitchId': 'TWITCH 채널 ID',
+  'popup.phTwitchId': '예: streamer_name (방송 주소를 붙여넣어도 됩니다)',
   'popup.labelName': '스트리머 이름',
   'popup.phName': '예: 홍길동 라이브',
   'popup.addManual': '시청 목록에 추가',
@@ -28,6 +31,7 @@ export default {
   'popup.needBoth': '채널 고유 ID와 스트리머 별명을 모두 입력해 주세요.',
   'popup.chzzkIdLength': 'CHZZK 채널 ID는 32자리 문자열이어야 합니다.',
   'popup.soopIdChars': 'SOOP 채널 ID는 영문자와 숫자만 사용 가능합니다.',
+  'popup.twitchIdChars': 'TWITCH 채널 ID는 영문자, 숫자, 밑줄(_)만 사용 가능합니다. 채널 주소도 넣을 수 있습니다.',
   'popup.alreadyWatching': '이미 현재 시청 목록에 등록되어 있는 스트리머입니다.',
   'popup.streamerAdded': '{name} 스트리머가 시청 목록에 추가되었습니다.',
 
@@ -44,8 +48,13 @@ export default {
   'popup.loadSoopFollowing': '내 SOOP 팔로잉 목록 불러오기',
   'popup.soopLoginNeeded': 'SOOP 로그인이 필요합니다.',
   'popup.soopLogin': 'SOOP 로그인하기',
+  'popup.loadTwitchFollowing': '내 TWITCH 팔로잉 목록 불러오기',
+  'popup.twitchLoginNeeded': 'TWITCH 로그인이 필요합니다.',
+  'popup.twitchLogin': 'TWITCH 로그인하기',
   'popup.loadingChzzk': 'CHZZK 팔로잉 목록 조회 중...',
   'popup.loadingSoop': 'SOOP 팔로잉 목록 조회 중...',
+  'popup.loadingTwitch': 'TWITCH 팔로잉 화면을 읽는 중... {count}개 (이 창을 닫으면 멈춥니다)',
+  'popup.twitchFollowingFailed': 'TWITCH 팔로잉 화면을 읽지 못했습니다.',
   'popup.noFollowing': '팔로우 중인 스트리머가 없습니다.',
   'popup.followingSummary': '총 {total}명 팔로잉 · LIVE {live}명',
   'popup.favOn': '★ 즐겨찾기',
@@ -62,6 +71,7 @@ export default {
   'popup.listKeyFailed': '목록 키 탐색 실패. content 키: {keys}',
   'popup.sessionExpired': '자동로그인 세션이 만료되었거나 비로그인 상태입니다.',
   'popup.openChzzkHome': 'CHZZK 홈 열기',
+  'popup.openTwitchHome': 'TWITCH 홈 열기',
 
   // 팝업 · 즐겨찾기
   'popup.favEmpty': '보관함이 비어 있습니다.',
@@ -115,7 +125,7 @@ export default {
   'popup.setSync': '자동 동기화',
   'popup.syncToggle': '방송 자동 동기화(새로고침) 활성화',
   'popup.syncLimit': '허용 지연 시간 (초)',
-  'popup.disclaimer': "1. 본 확장프로그램은 Naver 및 Soop의 정보수집 방해 또는 삭제 요청 시 삭제될 수 있습니다.\n2. 본 프로그램 개발 목적은 단순히 '여러 동시화면 보기 위함'이며 그 외의 목적은 없음을 알려드립니다.\n3. 본 프로그램은 웹개발을 모르는 타언어 개발자가 Claude Code Pro를 이용하여 개발하였습니다. 처음으로 AI만을 이용하여 개발을 시도해 본 프로젝트입니다.",
+  'popup.disclaimer': "1. 본 확장프로그램은 Naver, Soop 및 Twitch의 정보수집 방해 또는 삭제 요청 시 삭제될 수 있습니다.\n2. 본 프로그램 개발 목적은 단순히 '여러 동시화면 보기 위함'이며 그 외의 목적은 없음을 알려드립니다.\n3. 본 프로그램은 웹개발을 모르는 타언어 개발자가 Claude Code Pro를 이용하여 개발하였습니다. 처음으로 AI만을 이용하여 개발을 시도해 본 프로젝트입니다.",
 
   // 대시보드 · 위쪽 막대 · 안내
   'dash.watchingPrefix': '시청 중 ',
@@ -125,7 +135,7 @@ export default {
   'dash.emptyNotice': '팝업에서 스트리머를 추가하면\n여기에 화면이 구성됩니다.',
   'dash.syncBadge': '↺ 자동동기화 ({s}s 초과 시)',
   'dash.close': '닫기',
-  'dash.blockPolicy': 'CHZZK 정책이 변경되어 확장앱 업데이트가 필요합니다.\n개발자에게 문의해주세요.',
+  'dash.blockPolicy': '{platform} 정책이 변경되어 확장앱 업데이트가 필요합니다.\n개발자에게 문의해주세요.',
   'dash.blockPermission': '사이트 접근 권한이 꺼져 있습니다.\n팝업을 열어 허용해 주세요.',
 
   // 대시보드 · 칸
@@ -142,7 +152,7 @@ export default {
   'dash.closeEmpty': '빈 칸 닫기',
   'dash.initializing': '초기화 진행중입니다',
   'dash.manualWide': '수동 최대화 필요',
-  'dash.manualWideHint': '영상 위에서 T 키를 눌러 와이드 화면으로 전환 후 클릭하여 닫기',
+  'dash.manualWideHint': '영상 위에서 {key} 키를 눌러 와이드 화면으로 전환 후 클릭하여 닫기',
   'dash.refreshBtn': '↻ 새로고침',
   'dash.offline': '방송중이 아닙니다',
 

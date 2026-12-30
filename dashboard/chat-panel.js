@@ -6,7 +6,7 @@
 // 배치 트리에 채팅창이 들고 나는 규칙은 배치 계산이 맡는다. 여기서는 트리에 채팅창이 있으면
 // 상자를 만들고 없으면 버린다. 상자는 한 번 만들면 자리만 옮길 뿐 다른 부모로 옮기지 않는다.
 //
-// 채팅 페이지는 플랫폼이 만든 화면을 그대로 띄운다. 치지직은 주소를 넣으면 뜨고, SOOP은 그 채널의
+// 채팅 페이지는 플랫폼이 만든 화면을 그대로 띄운다. 치지직과 트위치는 주소를 넣으면 뜨고, SOOP은 그 채널의
 // 방송 칸이 열어 줘야 떠서 칸이 재생될 때까지 안내를 보여 준다. 방송 칸을 위한 처리(자동 동기화, 막힌 칸
 // 알아채기 등)는 방송 칸 상자만 돌아보므로 채팅창에는 닿지 않는다.
 
@@ -19,6 +19,7 @@ import { getLayoutTree, commitLayout, getStageRect, onLayoutReplaced } from './l
 import { startCellDrag } from './layout-drag.js';
 import { getPlatform } from '../platforms/index.js';
 import { setText, applyI18n } from '../shared/i18n.js';
+import { channelPlatform, channelKey } from '../shared/channel.js';
 
 // v3.0.0 전의 버전이 남긴 'dashboardChatHidden'은 지금과 다른 채팅창의 기록이라 읽지 않는다
 const HIDDEN_KEY = 'dashboardChatPanelHidden';
@@ -27,11 +28,11 @@ const FRAME_NAME = 'mvChatFrame';   // 방송 칸이 채팅을 열 자리를 찾
 
 const showBtn = document.getElementById('btn-show-chat');
 
-let hidden     = false;
-let channels   = [];     // 콤보박스에 늘어놓을 채널 { channelId, name, platform }. 시청 목록 순서
-let selectedId = null;   // 고른 채널. 저장하지 않으므로 대시보드를 열면 첫 채널부터 시작한다
+let hidden      = false;
+let channels    = [];     // 콤보박스에 늘어놓을 채널 { channelId, name, platform }. 시청 목록 순서
+let selectedKey = null;   // 고른 채널의 열쇠. 저장하지 않으므로 대시보드를 열면 첫 채널부터 시작한다
 
-// 방송 칸이 여는 채팅(SOOP)이 어디까지 왔는지 { channelId, step }. 치지직이면 null
+// 방송 칸이 여는 채팅(SOOP)이 어디까지 왔는지 { key, step }. 그 밖의 플랫폼이면 null
 //   'preparing' 자리를 잡아 둘 페이지를 읽는 중 → 'ready' 열 수 있음 → 'opening' 방송 칸에 시킴 → 'open' 떠 있음
 let streamChat = null;
 
@@ -74,8 +75,8 @@ function updateShowButton() {
 // ── 채널 목록 ──
 // 고른 채널이 목록에서 빠졌을 때만 첫 채널로 바꾼다. 그대로면 채팅을 다시 읽지 않는다.
 export function setChatChannels(list) {
-  channels = list.map(({ channelId, name, platform }) => ({ channelId, name, platform: platform || 'chzzk' }));
-  if (!channels.some(c => c.channelId === selectedId)) selectedId = channels[0]?.channelId ?? null;
+  channels = list.map(c => ({ channelId: c.channelId, name: c.name, platform: channelPlatform(c) }));
+  if (!channels.some(c => channelKey(c) === selectedKey)) selectedKey = channels[0] ? channelKey(channels[0]) : null;
 
   updateShowButton();
   const box = getCellBox(LAYOUT_CHAT_KEY);
@@ -85,13 +86,13 @@ export function setChatChannels(list) {
 }
 
 // 시청 목록의 순서만 바뀌었을 때
-export function orderChatChannels(channelIds) {
+export function orderChatChannels(keys) {
   setChatChannels([...channels].sort(
-    (a, b) => channelIds.indexOf(a.channelId) - channelIds.indexOf(b.channelId)));
+    (a, b) => keys.indexOf(channelKey(a)) - keys.indexOf(channelKey(b))));
 }
 
-export function removeChatChannel(channelId) {
-  setChatChannels(channels.filter(c => c.channelId !== channelId));
+export function removeChatChannel(key) {
+  setChatChannels(channels.filter(c => channelKey(c) !== key));
 }
 
 // ── 채팅창 상자 만들기 ──
@@ -115,7 +116,7 @@ function createChatBox() {
   box.querySelector('.btn-cell-grab').addEventListener('mousedown', (e) => startCellDrag(e, LAYOUT_CHAT_KEY));
   box.querySelector('.btn-chat-hide').addEventListener('click', hideChat);
   box.querySelector('.chat-channel').addEventListener('change', (e) => {
-    selectedId = e.target.value;
+    selectedKey = e.target.value;
     showSelectedChat(box);
   });
 
@@ -129,17 +130,17 @@ function fillChannelOptions(box) {
   const select = box.querySelector('.chat-channel');
   select.replaceChildren(...channels.map(c => {
     const option = document.createElement('option');
-    option.value = c.channelId;
-    option.textContent = `${c.name} (${c.platform === 'soop' ? 'SOOP' : 'CHZZK'})`;
+    option.value = channelKey(c);
+    option.textContent = `${c.name} (${c.platform.toUpperCase()})`;
     return option;
   }));
-  if (selectedId) select.value = selectedId;
+  if (selectedKey) select.value = selectedKey;
 }
 
 // ── 고른 채널의 채팅 띄우기 ──
 // 이미 떠 있는 채널이면 다시 읽지 않는다.
 function showSelectedChat(box) {
-  const channel = channels.find(c => c.channelId === selectedId);
+  const channel = channels.find(c => channelKey(c) === selectedKey);
   if (!channel) return;   // 채널이 하나도 없으면 곧이어 배치에서 채팅창이 빠진다
 
   const frame = box.querySelector('.chat-frame');
@@ -158,12 +159,12 @@ function showSelectedChat(box) {
 // ── 방송 칸이 여는 채팅 (SOOP) ──
 // 방송 칸을 다시 읽거나 비우면 떠 있던 채팅은 새 글을 받지 못하므로 처음부터 다시 연다.
 function showStreamChat(box, frame, holderUrl) {
-  const cell    = getChannelBox(selectedId);
+  const cell    = getChannelBox(selectedKey);
   const playing = !!cell?._isPlaying && !cell._isOffline;
 
   const asked = streamChat?.step === 'opening' || streamChat?.step === 'open';
-  if (streamChat?.channelId !== selectedId || (asked && !playing)) {
-    streamChat = { channelId: selectedId, step: 'preparing' };
+  if (streamChat?.key !== selectedKey || (asked && !playing)) {
+    streamChat = { key: selectedKey, step: 'preparing' };
     frame.src = holderUrl;
   }
 
@@ -193,7 +194,7 @@ export function setStreamPlaying(cell, playing) {
   cell._isPlaying = playing;
 
   const box = getCellBox(LAYOUT_CHAT_KEY);
-  if (box && cell.dataset.channelId === selectedId) showSelectedChat(box);
+  if (box && channelKey(cell.dataset) === selectedKey) showSelectedChat(box);
 }
 
 // ── 트리와 상자 맞추기 ──

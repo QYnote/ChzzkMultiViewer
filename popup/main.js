@@ -6,10 +6,12 @@
 // 화면이 이 파일을 직접 가져다 쓰면 서로를 부르는 고리가 생기기 때문이다.
 
 import { getViewListAndSettings, getFavoriteTree } from './storage.js';
-import { collectAllChannelIds } from './favorite-model.js';
+import { collectAllChannelKeys } from './favorite-model.js';
 import { renderWatchlist, initWatchlistEvents } from './watchlist.js';
 import { renderFavoriteTree, initFavoriteTree } from './favorite-tree.js';
-import { initFollowingEvents, initSoopFollowingEvents, applyFollowingSiteAccess } from './following.js';
+import {
+  initFollowingEvents, initSoopFollowingEvents, initTwitchFollowingEvents, applyFollowingSiteAccess
+} from './following.js';
 import { renderSettings, initSettingsEvents } from './settings.js';
 import { renderSavedLists, initSavedListEvents } from './saved-lists.js';
 import { findDashboardTab, notifyDashboard } from './dashboard-sync.js';
@@ -26,9 +28,7 @@ function refreshAll() {
     renderSettings(settings);
 
     getFavoriteTree((tree) => {
-      const allFavIds = collectAllChannelIds(tree);
-      const favListForWatchlist = [...allFavIds].map(id => ({ channelId: id }));
-      renderWatchlist(currentList, favListForWatchlist);
+      renderWatchlist(currentList, collectAllChannelKeys(tree));
       renderFavoriteTree(tree, currentList);
       renderSavedLists();
     });
@@ -103,7 +103,7 @@ function initFavoriteKindEvents() {
   });
 }
 
-// ── 플랫폼 서브탭 (치지직/SOOP) ──
+// ── 플랫폼 서브탭 (치지직/SOOP/트위치) ──
 function initPlatformTabEvents() {
   document.querySelectorAll('.platform-tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -126,6 +126,7 @@ function initButtonEvents() {
   initFavoriteTree(deps);
   initFollowingEvents(deps);
   initSoopFollowingEvents(deps);
+  initTwitchFollowingEvents(deps);
   initSettingsEvents({ onLanguageChange: changeLanguage });
   initSavedListEvents(deps);
 

@@ -5,13 +5,14 @@
 
 import { findChannelBoxByWindow, forEachChannelBox } from './cell-boxes.js';
 import { createManualWideNotice } from './notices.js';
-import { applyAutoSync, applyProfileDisplay, handleLatencyReport } from './control.js';
+import { applyAutoSync, applyProfileDisplay, handleLatencyReport, handleStoppedReport } from './control.js';
 import { loadDashboard, reloadIfChannelsChanged } from './player.js';
 import { initLayoutResize } from './layout-view.js';
 import { initEmptyCells } from './empty-cell.js';
 import { initChatPanel, setStreamPlaying } from './chat-panel.js';
 import { markPageOpened } from './block-check.js';
 import { resolveLanguage, setLanguage, applyI18n } from '../shared/i18n.js';
+import { channelKey } from '../shared/channel.js';
 
 // ── 설정 변경 감지 (팝업에서 바꾸면 새로고침 없이 반영) ──
 chrome.storage.onChanged.addListener((changes) => {
@@ -43,13 +44,26 @@ window.addEventListener('message', (e) => {
   if (data.type === 'chzzk-mv-wide-done') {
     box.querySelector('.init-notice')?.remove();
     if (data.success === false) {
-      box.appendChild(createManualWideNotice(() => box.querySelector('.btn-cell-refresh')?.click()));
+      const shortcut = box.dataset.platform === 'twitch' ? 'Alt+T' : 'T';
+      box.appendChild(createManualWideNotice(shortcut, () => box.querySelector('.btn-cell-refresh')?.click()));
     }
     return;
   }
 
   if (data.type === 'chzzk-mv-ad') {
     if (box._iframe) box._iframe._isAd = data.isAd;
+    return;
+  }
+
+  if (data.type === 'chzzk-mv-stopped') {
+    handleStoppedReport(box);
+    return;
+  }
+
+  // 트위치 칸이 살아 있다. 시청 확인 창이 떠 있으면 사용자가 눌러야 하므로 가리지 않는다
+  if (data.type === 'chzzk-mv-alive') {
+    handleStoppedReport(box);
+    if (data.needsConfirm) box.querySelector('.init-notice')?.remove();
     return;
   }
 
@@ -63,7 +77,7 @@ window.addEventListener('message', (e) => {
 // ── 팝업이 알려 오는 시청 목록 변경 ──
 chrome.runtime.onMessage.addListener((message) => {
   if (message.action !== 'checkReload') return;
-  reloadIfChannelsChanged((message.currentViewList || []).map(s => s.channelId));
+  reloadIfChannelsChanged((message.currentViewList || []).map(channelKey));
 });
 
 document.addEventListener('DOMContentLoaded', () => {

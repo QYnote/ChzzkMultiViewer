@@ -1,4 +1,4 @@
-// ── English messages ── Keys must match the other language files. Platform names are CHZZK · SOOP.
+// ── English messages ── Keys must match the other language files. Platform names are CHZZK · SOOP · TWITCH.
 export default {
   // Popup · header
   'popup.siteAccessOff': '⚠ Site access is turned off',
@@ -10,6 +10,7 @@ export default {
   'popup.openDashboard': '🖥️ Open Multiview Dashboard',
   'popup.watchTitle': 'Multiview Channels',
   'popup.saveCurrent': '＋ Save Current List',
+  'popup.soopNotice': '⚠️ Due to SOOP\'s own limit, only 4 SOOP streams can play at once.',
   'popup.bufferNotice': '⚠️ With many channels, buffering may occur depending on your network.',
   'popup.watchEmpty': 'No streamers added yet.',
   'popup.kindAdd': 'Add Channel',
@@ -21,6 +22,8 @@ export default {
   'popup.phChzzkId': 'e.g. 2b3c4d... copy from the address bar',
   'popup.labelSoopId': 'SOOP Channel ID',
   'popup.phSoopId': 'e.g. madaomm (copy from the stream URL)',
+  'popup.labelTwitchId': 'TWITCH Channel ID',
+  'popup.phTwitchId': 'e.g. streamer_name (or paste the channel URL)',
   'popup.labelName': 'Streamer Name',
   'popup.phName': 'e.g. My Favorite Streamer',
   'popup.addManual': 'Add to Watch List',
@@ -28,6 +31,7 @@ export default {
   'popup.needBoth': 'Please enter both the channel ID and the streamer name.',
   'popup.chzzkIdLength': 'A CHZZK channel ID must be 32 characters long.',
   'popup.soopIdChars': 'A SOOP channel ID may contain only letters and numbers.',
+  'popup.twitchIdChars': 'A TWITCH channel ID may contain only letters, numbers and underscores (_). You can also enter the channel URL.',
   'popup.alreadyWatching': 'This streamer is already in your watch list.',
   'popup.streamerAdded': 'Added {name} to your watch list.',
 
@@ -44,8 +48,13 @@ export default {
   'popup.loadSoopFollowing': 'Load My SOOP Following List',
   'popup.soopLoginNeeded': 'You need to log in to SOOP.',
   'popup.soopLogin': 'Log in to SOOP',
+  'popup.loadTwitchFollowing': 'Load my TWITCH following list',
+  'popup.twitchLoginNeeded': 'TWITCH login is required.',
+  'popup.twitchLogin': 'Log in to TWITCH',
   'popup.loadingChzzk': 'Loading CHZZK following list...',
   'popup.loadingSoop': 'Loading SOOP following list...',
+  'popup.loadingTwitch': 'Reading your TWITCH following page... {count} (closing this window stops it)',
+  'popup.twitchFollowingFailed': 'Could not read your TWITCH following page.',
   'popup.noFollowing': 'You are not following any streamers.',
   'popup.followingSummary': 'Following {total} · LIVE {live}',
   'popup.favOn': '★ Favorite',
@@ -62,6 +71,7 @@ export default {
   'popup.listKeyFailed': 'Could not find the list. content keys: {keys}',
   'popup.sessionExpired': 'Your login session has expired or you are not logged in.',
   'popup.openChzzkHome': 'Open CHZZK Home',
+  'popup.openTwitchHome': 'Open TWITCH Home',
 
   // Popup · favorites
   'popup.favEmpty': 'No favorites yet.',
@@ -115,7 +125,7 @@ export default {
   'popup.setSync': 'Auto Sync',
   'popup.syncToggle': 'Enable automatic stream sync (reload)',
   'popup.syncLimit': 'Allowed delay (seconds)',
-  'popup.disclaimer': "1. This extension may be removed if Naver or SOOP objects to its data collection or requests its removal.\n2. The only purpose of this program is to watch several streams at once.\n3. This program was built with Claude Code Pro by a developer from another programming field with no web development experience. It is a first attempt at building a project entirely with AI.",
+  'popup.disclaimer': "1. This extension may be removed if Naver, SOOP or Twitch objects to its data collection or requests its removal.\n2. The only purpose of this program is to watch several streams at once.\n3. This program was built with Claude Code Pro by a developer from another programming field with no web development experience. It is a first attempt at building a project entirely with AI.",
 
   // Dashboard · top bar · notices
   'dash.watchingPrefix': 'Watching ',
@@ -125,7 +135,7 @@ export default {
   'dash.emptyNotice': 'Add streamers in the popup\nand they will appear here.',
   'dash.syncBadge': '↺ Auto Sync (over {s}s)',
   'dash.close': 'Close',
-  'dash.blockPolicy': 'CHZZK has changed its policy, so the extension needs an update.\nPlease contact the developer.',
+  'dash.blockPolicy': '{platform} has changed its policy, so the extension needs an update.\nPlease contact the developer.',
   'dash.blockPermission': 'Site access is turned off.\nOpen the popup and allow it.',
 
   // Dashboard · cell
@@ -142,7 +152,7 @@ export default {
   'dash.closeEmpty': 'Close empty cell',
   'dash.initializing': 'Initializing',
   'dash.manualWide': 'Switch to wide mode manually',
-  'dash.manualWideHint': 'Press T on the video to switch to wide mode, then click to close',
+  'dash.manualWideHint': 'Press {key} on the video to switch to wide mode, then click to close',
   'dash.refreshBtn': '↻ Reload',
   'dash.offline': 'Not live',
 
