@@ -5,7 +5,7 @@
 
 치지직(Chzzk), SOOP, 트위치(Twitch) 인터넷 방송 스트리머 여러 명을 동시에 한 화면에서 시청할 수 있는 Chrome MV3 확장 프로그램입니다.
 
-> ⚠️ 치지직 · SOOP · 트위치 모두 공식 개발자 API 대신 브라우저에 저장된 로그인 세션 쿠키를 사용합니다.
+> ⚠️ 치지직 · SOOP · 트위치 모두 공식 개발자 API 대신 브라우저에 남아 있는 로그인 상태를 그대로 사용합니다. 로그인 쿠키의 값은 저장하지 않습니다 — [개인정보처리방침](document/Privacy-Policy.md)
 
 ---
 
@@ -19,6 +19,7 @@
 | [요구사항](document/Requirements/README.md) | 요소 분해 트리, 기능별 기대 동작, 외부 인터페이스, 데이터, 제약, 품질 속성 |
 | [검증](document/Verification.md) | 무엇을 확인해야 완성으로 치는가 |
 | [구현](document/Implementation/README.md) | 기술 선택, 모듈, 빌드·배포, Git |
+| [개인정보처리방침](document/Privacy-Policy.md) | 다루는 사용자 데이터와 두는 곳 · 보내는 곳 · 지우는 방법 (영어 · 한국어) |
 | [Changelog](document/Changelog.md) | 버전별 바뀐 점 |
 
 | 이럴 때 | 여기부터 |
